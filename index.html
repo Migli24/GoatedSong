@@ -267,17 +267,19 @@ const MODES={
  fr:{name:"Francophone",flags:["fr","be"],raw:()=>window.RAW_FR,urb:()=>window.RAW_FR_URB,lede:"De 1970 à 2025, dix tubes francophones par an, de la chanson au rap en passant par le disco, le rock et le zouk. Tu écoutes, tu n'en gardes qu'un. À la fin, tu as ta bande-son."},
  en:{name:"Anglophone",flags:["uk","us"],raw:()=>window.RAW_EN,urb:()=>window.RAW_EN_URB,lede:"De 1970 à 2025, dix tubes américains et britanniques par an, du rock au rap en passant par la soul, le disco et la pop. Tu écoutes, tu n'en gardes qu'un."},
  lat:{name:"Latino",flags:["es","mx"],raw:()=>window.RAW_LAT,urb:()=>window.RAW_LAT_URB,lede:"De 1970 à 2025, dix tubes en espagnol par an, d'Espagne et d'Amérique latine : salsa, ballade, rock en español, bachata, reggaeton. Tu écoutes, tu n'en gardes qu'un."},
- mix:{name:"Global",flags:["globe"],raw:null,lede:"Toutes les cultures mélangées : chaque année, des tubes francophones, anglophones et latinos face à face. Tu n'en gardes qu'un."}};
+ mix:{name:"Global",flags:["globe"],raw:null,lede:"Toutes les cultures mélangées : chaque année, les plus gros tubes anglophones (7 sur 10) face aux meilleurs titres francophones et latinos. Tu n'en gardes qu'un."}};
 let DATA={},YEARS=[];
 const parse=raw=>{const d={};for(const y in raw)d[y]=raw[y].split(";").map(x=>{const[t,a,g,id]=x.split("|");return id?{t,a,g,id:+id}:{t,a,g}});return d}; /* 4e champ optionnel : id Deezer du titre */
 function buildData(){const m=S.mode,src=k=>S.filter==="all"?MODES[k].raw():MODES[k].urb();
   if(m!=="mix")DATA=parse(src(m)||{});
-  else{ /* Global : on pioche à tour de rôle dans chaque culture (anglophone, francophone, latino) jusqu'à 10 titres */
-    const pools=["en","fr","lat"].map(k=>src(k)).filter(Boolean).map(parse);DATA={};
-    const ys=[...new Set(pools.flatMap(p=>Object.keys(p)))].filter(y=>pools.filter(p=>p[y]).length>=Math.min(2,pools.length));
-    for(const y of ys){const ls=pools.filter(p=>p[y]).map(p=>p[y].slice().sort((a,b)=>hash(a.t+y)-hash(b.t+y)));const row=[];
-      for(let i=0;row.length<10&&i<10;i++)for(const l of ls)if(row.length<10&&l[i])row.push(l[i]);
-      DATA[y]=row.sort((a,b)=>hash(a.a+y)-hash(b.a+y))}}
+  else{ /* Global : 7 titres anglophones, 2 francophones, 1 latino par an — les plus populaires de chaque liste (rang Deezer, data/rank.js) */
+    const R=window.RANK||{},rk=s=>R[s.t+"|"+s.a]||0;
+    const pools=[["en",7],["fr",2],["lat",1]].map(([k,n])=>[src(k)?parse(src(k)):null,n]).filter(([p])=>p);DATA={};
+    const ys=[...new Set(pools.flatMap(([p])=>Object.keys(p)))].filter(y=>pools.filter(([p])=>p[y]).length>=Math.min(2,pools.length));
+    for(const y of ys){const row=[],rest=[];
+      for(const [p,n] of pools){const l=(p[y]||[]).slice().sort((a,b)=>rk(b)-rk(a)||hash(a.t+y)-hash(b.t+y));row.push(...l.slice(0,n));rest.push(...l.slice(n))}
+      rest.sort((a,b)=>rk(b)-rk(a));while(row.length<10&&rest.length)row.push(rest.shift()); /* année où une culture manque : on complète avec les plus populaires */
+      DATA[y]=row.slice(0,10).sort((a,b)=>hash(a.a+y)-hash(b.a+y))}}
   YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!YEARS.includes(S.year))S.year=YEARS[0]}
 const urbName=()=>({lat:"Rap / Reggaeton",mix:"Rap / R&B / Reggaeton"}[S.mode]||"Rap / R&B");
