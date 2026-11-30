@@ -1,6 +1,6 @@
-# Sauve ton son
+# GoatedSong
 
-Un seul son francophone par année, de 1970 à 2025 : écoute 10 tubes, garde ton préféré, construis ta bande-son.
+Un seul son par année, de 1970 à 2025 : écoute 10 tubes, garde ton préféré, construis ta bande-son.
 
 **Jouer :** https://migli24.github.io/SauveTonSon/
 
@@ -18,5 +18,7 @@ Un seul son francophone par année, de 1970 à 2025 : écoute 10 tubes, garde to
 
 ## Modifier les listes
 
-Les titres sont dans l'objet `RAW` de `index.html`, une ligne par année : `Titre|Artiste|Genre;…`
-Codes de genre : C chanson, V variété, P pop, R rock, H rap, S R&B/soul, E électro, D disco/funk, G reggae, Z afro/zouk, F folk, M comédie musicale.
+Les titres sont dans `data/fr.js` (francophone) et `data/en.js` (anglophone), une ligne par année : `Titre|Artiste|Genre;…`
+Codes de genre : C chanson, V variété, P pop, R rock, H rap, S R&B/soul, E électro, D disco/funk, G reggae, Z afro/zouk, F folk, M comédie musicale, K country, B ballade, T salsa/tropical, U reggaeton.
+
+Modes : Francophone, Anglophone, Latino (à venir), Global (mélange des listes).
