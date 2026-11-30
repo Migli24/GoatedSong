@@ -249,9 +249,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <script src="data/en.js"></script>
 <script src="data/fr_urb.js"></script>
 <script src="data/en_urb.js"></script>
+<script src="data/lat.js"></script>
+<script src="data/lat_urb.js"></script>
 <script>
 {
-const G={C:"Chanson",V:"Variété",P:"Pop",R:"Rock",H:"Rap",S:"R&B / Soul",E:"Électro",D:"Disco / Funk",G:"Reggae",Z:"Afro / Zouk",F:"Folk",M:"Comédie musicale",K:"Country",B:"Ballade",T:"Salsa / Tropical",U:"Reggaeton"};
+const G={C:"Chanson",V:"Variété",P:"Pop",R:"Rock",H:"Rap",S:"R&B / Soul",E:"Électro",D:"Disco / Funk",G:"Reggae",Z:"Afro / Zouk",F:"Folk",M:"Comédie musicale",K:"Country",B:"Ballade",T:"Salsa / Tropical",U:"Reggaeton",X:"Musique mexicaine"};
 /* ---- modes de jeu ---- */
 const FL={
  fr:'<svg viewBox="0 0 3 2"><rect width="1" height="2" fill="#002654"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce1126"/></svg>',
@@ -264,7 +266,7 @@ const FL={
 const MODES={
  fr:{name:"Francophone",flags:["fr","be"],raw:()=>window.RAW_FR,urb:()=>window.RAW_FR_URB,lede:"De 1970 à 2025, dix tubes francophones par an, de la chanson au rap en passant par le disco, le rock et le zouk. Tu écoutes, tu n'en gardes qu'un. À la fin, tu as ta bande-son."},
  en:{name:"Anglophone",flags:["uk","us"],raw:()=>window.RAW_EN,urb:()=>window.RAW_EN_URB,lede:"De 1970 à 2025, dix tubes américains et britanniques par an, du rock au rap en passant par la soul, le disco et la pop. Tu écoutes, tu n'en gardes qu'un."},
- lat:{name:"Latino",flags:["es","mx"],raw:()=>window.RAW_LAT,urb:()=>window.RAW_LAT_URB,lede:"De 1970 à 2025, dix tubes en espagnol par an, de la salsa au reggaeton en passant par la ballade et la pop latine. Tu écoutes, tu n'en gardes qu'un."},
+ lat:{name:"Latino",flags:["es","mx"],raw:()=>window.RAW_LAT,urb:()=>window.RAW_LAT_URB,lede:"De 1970 à 2025, dix tubes en espagnol par an, d'Espagne et d'Amérique latine : salsa, ballade, rock en español, bachata, reggaeton. Tu écoutes, tu n'en gardes qu'un."},
  mix:{name:"Global",flags:["globe"],raw:null,lede:"Toutes les cultures mélangées : chaque année, des tubes francophones, anglophones et latinos face à face. Tu n'en gardes qu'un."}};
 let DATA={},YEARS=[];
 const parse=raw=>{const d={};for(const y in raw)d[y]=raw[y].split(";").map(x=>{const[t,a,g,id]=x.split("|");return id?{t,a,g,id:+id}:{t,a,g}});return d}; /* 4e champ optionnel : id Deezer du titre */
@@ -278,6 +280,7 @@ function buildData(){const m=S.mode,src=k=>S.filter==="all"?MODES[k].raw():MODES
       DATA[y]=row.sort((a,b)=>hash(a.a+y)-hash(b.a+y))}}
   YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!YEARS.includes(S.year))S.year=YEARS[0]}
+const urbName=()=>({lat:"Rap / Reggaeton",mix:"Rap / R&B / Reggaeton"}[S.mode]||"Rap / R&B");
 const pk=()=>S.mode+(S.filter==="all"?"":"-urb"); /* choix séparés par mode et par version */
 function setMode(m){S.mode=m;S.pm[pk()]=S.pm[pk()]||{};S.picks=S.pm[pk()];buildData();save()}
 /* Refrains choisis à la main : "Titre|Artiste": "idYouTube@seconde_de_début".
@@ -400,7 +403,8 @@ function renderHome(){
   for(const b of document.querySelectorAll(".seg button"))b.setAttribute("aria-pressed",b.dataset.f===S.filter);
   $("fastHome").setAttribute("aria-pressed",S.fast);
   $("startYear").innerHTML=YEARS.map(y=>`<option>${y}</option>`).join("");
-  $("lede").textContent=MODES[S.mode].lede+(S.filter==="all"?"":` Version Rap / R&B : 10 titres par an à partir de ${YEARS[0]}.`);
+  document.querySelector('.seg button[data-f="urb"]').textContent=urbName();
+  $("lede").textContent=MODES[S.mode].lede+(S.filter==="all"?"":` Version ${urbName()} : 10 titres par an à partir de ${YEARS[0]}.`);
   $("modes").innerHTML=Object.entries(MODES).map(([k,m])=>{const off=k==="lat"&&!window.RAW_LAT;
     return `<button class="mode" data-m="${k}" aria-pressed="${S.mode===k}"${off?" disabled":""}><span class="flags">${m.flags.map(f=>FL[f]).join("")}</span>${m.name}${off?"<small>bientôt</small>":""}</button>`}).join("");
   for(const b of $("modes").querySelectorAll(".mode"))b.onclick=()=>{setMode(b.dataset.m);renderHome()};
@@ -471,7 +475,7 @@ function next(){const i=YEARS.indexOf(S.year);if(i<YEARS.length-1){S.year=YEARS[
 function prev(){const i=YEARS.indexOf(S.year);if(i>0){S.year=YEARS[i-1];save();endReveal();renderGame()}}
 function renderRecap(){
   const n=Object.keys(S.picks).length;
-  $("rSum").textContent=n?`${n} année${n>1?"s":""} sur ${YEARS.length} · ${MODES[S.mode].name} · ${S.filter==="all"?"tous les genres":"Rap / R&B"}`:"";
+  $("rSum").textContent=n?`${n} année${n>1?"s":""} sur ${YEARS.length} · ${MODES[S.mode].name} · ${S.filter==="all"?"tous les genres":urbName()}`:"";
   if(!n){$("rList").innerHTML=`<p class="empty">Tu n'as encore gardé aucun titre. Lance une partie pour commencer ta bande-son.</p>`;$("rGenres").innerHTML="";return}
   const count={};let html="";
   for(let d=1970;d<=2020;d+=10){if(!YEARS.some(y=>y>=d&&y<d+10))continue;html+=`<div class="dec"><h4>Années ${String(d).slice(2)}</h4>`;
