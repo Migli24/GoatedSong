@@ -60,7 +60,7 @@ select{min-height:40px;font-size:16px;padding:6px 12px;border-radius:12px;border
 .grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(8px,1.4vh,16px) clamp(8px,1.2vw,16px)}
 .card{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:clamp(6px,1vh,10px);display:flex;flex-direction:column;gap:4px;min-height:0;transition:opacity .35s,transform .35s,border-color .2s}
 .card.wait{opacity:0;transform:translateY(10px) scale(.97);pointer-events:none}
-.card.kept{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.card.best{border-color:var(--red);box-shadow:0 0 0 3px var(--red)}
 .cw{flex:1;min-height:0;display:flex;justify-content:center}
 .cover{position:relative;height:100%;aspect-ratio:1;max-width:100%;border-radius:6px;overflow:hidden;cursor:pointer;background:#222}
 .cover .sleeve{position:absolute;inset:0}
@@ -82,7 +82,7 @@ select{min-height:40px;font-size:16px;padding:6px 12px;border-radius:12px;border
 .card p{color:var(--mute);font-size:clamp(12px,1.6vh,14px);line-height:1.25}
 .card .g{font-size:11px;color:var(--mute)}
 .keep{flex:none;min-height:34px;border-radius:999px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:4px 10px}
-.card.kept .keep{background:var(--red);border-color:var(--red);color:#fff}
+.card.kept .keep{background:transparent;color:var(--ink);border-color:var(--ink)}
 .res{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(to top,rgba(0,0,0,.78),rgba(0,0,0,.15) 60%);animation:fade .4s}
 .res b{font:clamp(22px,4.5vh,44px)/1 Anton,Impact,sans-serif;color:#fff;padding:0 8px 6px;white-space:nowrap}
 .res i{display:block;height:6px;background:var(--red);width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
@@ -160,7 +160,7 @@ h2{font:clamp(30px,5vh,52px)/1.05 Anton,Impact,sans-serif;margin:0}
 <section class="view" id="v-game">
   <div class="gamehead">
     <h2 class="year" id="gYear" aria-live="polite">1970</h2>
-    <span class="est" id="est" hidden title="En attendant les vrais votes, les pourcentages sont estimés à partir de la popularité de chaque titre sur Deezer.">Votes estimés</span>
+    <span class="est" id="est" hidden title="Tant qu'il y a peu de votes, les pourcentages sont complétés par une estimation tirée de la popularité de chaque titre sur Deezer.">Votes estimés</span>
     <div class="prog"><span id="gProg">Année 1 sur 56</span><div class="bar"><i id="gBar" style="width:0"></i></div></div>
     <div class="row">
       <button class="btn sm" id="prev" title="Année précédente (←)">←<span class="nav-txt"> Précédente</span></button>
@@ -265,6 +265,9 @@ for(const y in RAW)DATA[y]=RAW[y].split(";").map(s=>{const[t,a,g]=s.split("|");r
 const YEARS=Object.keys(DATA).map(Number);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* ---- vrais votes : base Supabase (clé publique, faite pour être dans la page) ---- */
+const SB_URL="",SB_KEY="";
+const PRIOR=20; /* poids de l'estimation, en nombre de votes fictifs */
 const KEY="sauve-un-son-v1";
 let S={picks:{},filter:"all",year:1970,fast:false};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.picks)S=Object.assign(S,s)}catch(e){}
@@ -378,7 +381,7 @@ function renderGame(){
     return `<article class="card${on?" kept":""}${S.fast?"":" wait"}"><div class="cw"><div class="cover" data-k="${k}" role="button" tabindex="0" aria-label="Écouter ${esc(s.t)}">${sleeve(s)}
       <img alt="" ${a?`src="${esc(a)}" class="ok"`:""}>${yt?'<span class="src">Refrain</span>':""}<span class="play">${ICON_PLAY}</span><span class="pbar"><i></i></span></div></div>
       <div class="meta"><div><h3 title="${esc(s.t)}">${esc(s.t)}</h3><p title="${esc(s.a)}">${esc(s.a)}</p><span class="g">${esc(G[s.g])}</span></div>
-      <button class="keep" data-k="${k}" aria-pressed="${on}" title="Garder (touche ${(k+1)%10})">${on?"Gardé ✓":"Garder"}</button></div></article>`}).join("")
+      <button class="keep" data-k="${k}" aria-pressed="${on}" title="Garder (touche ${(k+1)%10})">${on?"Ton choix ✓":"Garder"}</button></div></article>`}).join("")
     ||`<p class="empty">Aucun titre de ce filtre pour ${y}.</p>`;
   for(const b of $("grid").querySelectorAll(".keep"))b.onclick=()=>keep(list[+b.dataset.k]);
   for(const c of $("grid").querySelectorAll(".cover")){const k=+c.dataset.k,s=list[k];
@@ -391,24 +394,38 @@ function renderGame(){
   if(kept)showResults(false);else if(!S.fast&&list.length)startReveal();
   if(idx<YEARS.length-1)setTimeout(()=>songsFor(YEARS[idx+1]).forEach(lookup),3000)}
 function keep(s){endReveal();S.picks[S.year]=pickKey(s);save();
-  cardsEl().forEach((c,i)=>{const on=listNow[i]===s;c.classList.toggle("kept",on);const b=c.querySelector(".keep");b.textContent=on?"Gardé ✓":"Garder";b.setAttribute("aria-pressed",on)});
+  cardsEl().forEach((c,i)=>{const on=listNow[i]===s;c.classList.toggle("kept",on);const b=c.querySelector(".keep");b.textContent=on?"Ton choix ✓":"Garder";b.setAttribute("aria-pressed",on)});
   $("gProg").textContent=`Année ${YEARS.indexOf(S.year)+1} sur ${YEARS.length} · ${Object.keys(S.picks).length} gardés`;
   showResults(true)}
-/* ---- votes : estimation tant qu'il n'y a pas de vrais votes ----
-   Chaque titre reçoit un poids selon sa popularité Deezer (rank), avec un léger aléa fixe,
-   puis le choix du joueur compte comme une voix sur un panel simulé de 1000 votants. */
-async function shares(list,y){
+/* ---- votes ----
+   Estimation : chaque titre reçoit un poids selon sa popularité Deezer (rank), avec un léger aléa fixe.
+   Vrais votes : un vote par navigateur et par année dans Supabase (changer d'avis remplace le vote).
+   Affichage : vrais votes + PRIOR votes fictifs répartis selon l'estimation ; l'estimation s'efface quand les votes s'accumulent. */
+let VOTER="";try{VOTER=localStorage.getItem("sus-voter")||"";if(!VOTER){VOTER=(crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16)));localStorage.setItem("sus-voter",VOTER)}}catch(e){VOTER=""}
+function sb(fn,body){if(!SB_URL||!SB_KEY)return Promise.resolve(null);
+  const h={"Content-Type":"application/json",apikey:SB_KEY};if(!SB_KEY.startsWith("sb_"))h.Authorization="Bearer "+SB_KEY;
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),5000);
+  return fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body),signal:ctl.signal}).then(r=>r.ok?r.text():null).then(t=>t?JSON.parse(t):[]).catch(()=>null).finally(()=>clearTimeout(to))}
+const castVote=(y,song)=>VOTER?sb("cast_vote",{p_year:y,p_song:song,p_voter:VOTER}):Promise.resolve(null);
+async function shares(list,y,justVoted){
   const vs=await Promise.all(list.map(lookup));
   const w=list.map((s,i)=>{const r=(vs[i]&&vs[i].rank)||150000;const j=.85+(hash(s.t+s.a+"v")%300)/1000;return Math.pow(r/1e5,2.2)*j});
-  const tot=w.reduce((a,b)=>a+b,0)||1,N=1000,votes=w.map(x=>x/tot*N);
-  const mine=listNow.findIndex(s=>pickKey(s)===S.picks[y]);if(mine>=0)votes[mine]+=1;
-  const sum=votes.reduce((a,b)=>a+b,0),raw=votes.map(v=>v/sum*100),fl=raw.map(Math.floor);let left=100-fl.reduce((a,b)=>a+b,0);
-  raw.map((v,i)=>[v-fl[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([_,i])=>{if(left>0){fl[i]++;left--}});return fl}
+  const tot=w.reduce((a,b)=>a+b,0)||1;
+  const real=await sb("get_votes",{p_year:y});const cnt={};let n=0;
+  if(Array.isArray(real))for(const r of real){cnt[r.song]=(cnt[r.song]||0)+Number(r.n);n+=Number(r.n)}
+  const mine=list.findIndex(s=>pickKey(s)===S.picks[y]);
+  if(!Array.isArray(real)&&mine>=0){cnt[S.picks[y]]=1;n=1} /* hors ligne : seul ton vote */
+  const votes=list.map((s,i)=>w[i]/tot*PRIOR+(cnt[pickKey(s)]||0));
+  const sum=votes.reduce((a,b)=>a+b,0)||1,raw=votes.map(v=>v/sum*100),fl=raw.map(Math.floor);let left=100-fl.reduce((a,b)=>a+b,0);
+  raw.map((v,i)=>[v-fl[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([_,i])=>{if(left>0){fl[i]++;left--}});
+  return {pc:fl,n:Array.isArray(real)?n:0,live:Array.isArray(real)}}
 async function showResults(autoplay){
-  const y=S.year,list=listNow,pc=await shares(list,y);if(S.year!==y||listNow!==list)return;
+  const y=S.year,list=listNow;if(autoplay)await castVote(y,S.picks[y]);
+  const {pc,n,live}=await shares(list,y);if(S.year!==y||listNow!==list)return;
   const top=pc.indexOf(Math.max(...pc));$("est").hidden=false;
+  $("est").textContent=!live||n===0?"Votes estimés":n<50?`${n} vote${n>1?"s":""} + estimation`:`${n} votes`;
   $("skip").classList.add("go");$("skip").innerHTML=YEARS.indexOf(y)<YEARS.length-1?'Année suivante →':'Voir ma bande-son →';
-  cardsEl().forEach((c,i)=>{c.classList.remove("wait");const cv=c.querySelector(".cover");cv.querySelector(".res")?.remove();
+  cardsEl().forEach((c,i)=>{c.classList.remove("wait");c.classList.toggle("best",i===top);const cv=c.querySelector(".cover");cv.querySelector(".res")?.remove();
     const r=document.createElement("span");r.className="res";r.innerHTML=`${i===top?'<span class="n1">N°1<em> des votes</em></span>':""}<b>${pc[i]} %</b><i></i>`;
     cv.appendChild(r);requestAnimationFrame(()=>requestAnimationFrame(()=>{r.querySelector("i").style.width=pc[i]+"%"}))});
   if(autoplay){const c=cardsEl()[top];if(c)play(c.querySelector(".cover"),list[top],CLIP,null)}}
