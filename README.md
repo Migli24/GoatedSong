@@ -2,7 +2,7 @@
 
 Un seul son par année, de 1970 à 2025 : écoute 10 tubes, garde ton préféré, construis ta bande-son.
 
-**Jouer :** https://migli24.github.io/SauveTonSon/
+**Jouer :** https://migli24.github.io/GoatedSong/
 
 ## Comment ça marche
 
