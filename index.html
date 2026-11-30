@@ -266,7 +266,7 @@ const YEARS=Object.keys(DATA).map(Number);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ---- vrais votes : base Supabase (clé publique, faite pour être dans la page) ---- */
-const SB_URL="",SB_KEY="";
+const SB_URL="https://ajgnmqhfvcsmnwojeqrs.supabase.co",SB_KEY="sb_publishable_0q3K5GsyZeXdjBf7pJYW5A_IWOWa5ds";
 const PRIOR=20; /* poids de l'estimation, en nombre de votes fictifs */
 const KEY="sauve-un-son-v1";
 let S={picks:{},filter:"all",year:1970,fast:false};
