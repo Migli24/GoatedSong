@@ -109,6 +109,22 @@ h2{font:clamp(30px,5vh,52px)/1.05 Anton,Impact,sans-serif;margin:0}
 .gb .n{text-align:right;font-variant-numeric:tabular-nums}
 .note{font-size:13px;color:var(--mute);margin:6px 0 0}
 .empty{padding:30px 0;color:var(--mute)}
+/* réglages */
+.gear{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);display:grid;place-items:center;padding:0}
+.gear svg{width:20px;height:20px;fill:currentColor}
+dialog{border:0;border-radius:16px;padding:0;background:var(--panel);color:var(--ink);width:min(520px,94vw);max-height:90dvh;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg{display:flex;flex-direction:column;max-height:90dvh}
+.dlg header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dlg header h3{font:26px/1 Anton,Impact,sans-serif;margin:0}
+.dlg .body{overflow:auto;padding:6px 18px 14px}
+.dlg h4{margin:14px 0 6px;font-size:13px;color:var(--mute);font-weight:700}
+.set{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.set small{display:block;color:var(--mute);font-size:12px;line-height:1.3}
+.set input[type=range]{width:150px;accent-color:var(--red)}
+.kbd{min-width:110px;min-height:36px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;font-size:14px;padding:4px 10px}
+.kbd.wait{border-color:var(--red);color:var(--red)}
+.dlg footer{display:flex;justify-content:space-between;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
 @media(max-width:760px){
   .hero{grid-template-columns:minmax(0,1fr)}.fan{display:none}
   .recap{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.side{max-height:none}
@@ -129,7 +145,7 @@ h2{font:clamp(30px,5vh,52px)/1.05 Anton,Impact,sans-serif;margin:0}
 <body>
 <header class="top">
   <button class="logo" id="goHome" aria-label="Accueil"><span class="disc"></span>SAUVE TON SON</button>
-  <nav><button class="btn sm" id="navPlay">Jouer</button><button class="btn sm" id="navRecap">Mes choix</button></nav>
+  <nav><button class="btn sm" id="navPlay">Jouer</button><button class="btn sm" id="navRecap">Mes choix</button><button class="gear" id="gear" aria-label="Réglages" title="Réglages"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1l-.4-2.7h-4l-.4 2.7c-.6.3-1.2.6-1.7 1l-2.5-1-2 3.5L4.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.7h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button></nav>
 </header>
 <main>
 <section class="view on" id="v-home">
@@ -191,6 +207,22 @@ h2{font:clamp(30px,5vh,52px)/1.05 Anton,Impact,sans-serif;margin:0}
   </div>
 </section>
 </main>
+<dialog id="dlg"><div class="dlg">
+  <header><h3>Réglages</h3><button class="btn sm" id="dlgClose">Fermer</button></header>
+  <div class="body">
+    <h4>Audio</h4>
+    <div class="set"><label for="vol">Volume <small id="volTxt"></small></label><input type="range" id="vol" min="0" max="100" step="1"></div>
+    <div class="set"><span>Couper le son</span><button class="toggle" id="mute" aria-pressed="false"><i></i></button></div>
+    <div class="set"><label for="rev">Durée par titre en mode un par un <small id="revTxt"></small></label><input type="range" id="rev" min="5" max="30" step="1"></div>
+    <div class="set"><span>Jouer le N°1 après mon vote<small>Lance l'extrait du titre le plus voté quand tu gardes un titre</small></span><button class="toggle" id="autoTop" aria-pressed="true"><i></i></button></div>
+    <div class="set"><span>Mode rapide<small>Les 10 titres s'affichent d'un coup, rien ne joue tout seul</small></span><button class="toggle" id="fastSet" aria-pressed="false"><i></i></button></div>
+    <h4>Touches</h4>
+    <div id="keys"></div>
+    <div class="set"><span>Garder avec les chiffres<small>1 à 9 puis 0 pour les 10 titres</small></span><button class="toggle" id="digits" aria-pressed="true"><i></i></button></div>
+    <p class="note">Clique sur une touche puis appuie sur la nouvelle. Échap annule. Si la touche sert déjà, les deux actions échangent leurs touches. Le volume ne s'applique pas aux refrains lus depuis YouTube.</p>
+  </div>
+  <footer><button class="btn sm" id="setReset">Réglages par défaut</button><button class="btn main sm" id="dlgOk">OK</button></footer>
+</div></dialog>
 
 <script>
 {
@@ -259,7 +291,12 @@ const RAW={
    les autres utilisent l'extrait de 30 s du catalogue Deezer. */
 const CHORUS={
 };
-const CLIP=30,REVEAL=12; /* durée d'écoute libre / durée par titre en mode un par un */
+const CLIP=30; /* durée d'écoute libre (s) */
+/* ---- réglages joueur ---- */
+const DEF={vol:80,mute:false,reveal:12,autoTop:true,digits:true,keys:{pause:" ",next:"ArrowRight",prev:"ArrowLeft",ok:"Enter"}};
+const ACTIONS=[["pause","Pause / passer au titre suivant"],["next","Année suivante"],["prev","Année précédente"],["ok","Valider (année suivante après un vote)"]];
+let SET=JSON.parse(JSON.stringify(DEF));try{const o=JSON.parse(localStorage.getItem("sus-settings")||"null");if(o)SET={...SET,...o,keys:{...DEF.keys,...(o.keys||{})}}}catch(e){}
+const saveSet=()=>{try{localStorage.setItem("sus-settings",JSON.stringify(SET))}catch(e){}};
 const DATA={};
 for(const y in RAW)DATA[y]=RAW[y].split(";").map(s=>{const[t,a,g]=s.split("|");return{t,a,g}});
 const YEARS=Object.keys(DATA).map(Number);
@@ -318,6 +355,7 @@ const artOf=s=>{const y=CHORUS[pickKey(s)];if(y)return `https://i.ytimg.com/vi/$
 
 /* ---- lecteur ---- */
 const audio=new Audio();audio.preload="auto";
+const applyAudio=()=>{audio.volume=SET.vol/100;audio.muted=SET.mute};applyAudio();
 let cur=null,ytTimer=null;
 const ICON_PLAY='<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',ICON_PAUSE='<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>';
 const setIcon=(el,on)=>{el.querySelector(".play").innerHTML=on?ICON_PAUSE:ICON_PLAY};
@@ -352,7 +390,7 @@ function startReveal(){rv={on:true,i:-1};$("revealAll").hidden=false;step()}
 async function step(){if(!rv.on)return;rv.i++;const cards=cardsEl();
   if(rv.i>=cards.length){endReveal();return}
   const c=cards[rv.i];c.classList.remove("wait");const s=listNow[rv.i],me=rv;
-  const r=await play(c.querySelector(".cover"),s,REVEAL,()=>{if(rv===me)step()});
+  const r=await play(c.querySelector(".cover"),s,SET.reveal,()=>{if(rv===me)step()});
   if(rv!==me)return;
   if(r==="nosound")setTimeout(()=>{if(rv===me)step()},1200);
   if(r==="blocked")endReveal()}
@@ -428,7 +466,7 @@ async function showResults(autoplay){
   cardsEl().forEach((c,i)=>{c.classList.remove("wait");c.classList.toggle("best",i===top);const cv=c.querySelector(".cover");cv.querySelector(".res")?.remove();
     const r=document.createElement("span");r.className="res";r.innerHTML=`${i===top?'<span class="n1">N°1<em> des votes</em></span>':""}<b>${pc[i]} %</b><i></i>`;
     cv.appendChild(r);requestAnimationFrame(()=>requestAnimationFrame(()=>{r.querySelector("i").style.width=pc[i]+"%"}))});
-  if(autoplay){const c=cardsEl()[top];if(c)play(c.querySelector(".cover"),list[top],CLIP,null)}}
+  if(autoplay&&SET.autoTop){const c=cardsEl()[top];if(c)play(c.querySelector(".cover"),list[top],CLIP,null)}}
 function next(){const i=YEARS.indexOf(S.year);if(i<YEARS.length-1){S.year=YEARS[i+1];save();endReveal();renderGame()}else show("recap")}
 function prev(){const i=YEARS.indexOf(S.year);if(i>0){S.year=YEARS[i-1];save();endReveal();renderGame()}}
 function renderRecap(){
@@ -459,12 +497,34 @@ $("fast").onclick=()=>{S.fast=!S.fast;save();$("fast").setAttribute("aria-presse
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(listText());$("copyMsg").textContent="Liste copiée."}catch(e){$("copyMsg").textContent="Copie refusée par le navigateur."}};
 $("reset").onclick=()=>{const b=$("reset");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Confirmer ?";return}
   delete b.dataset.sure;b.textContent="Tout effacer";S.picks={};S.year=1970;save();renderRecap()};
+let capture=null;
+const keyName=k=>({" ":"Espace",ArrowRight:"→",ArrowLeft:"←",ArrowUp:"↑",ArrowDown:"↓",Enter:"Entrée",Backspace:"Retour",Tab:"Tab",Shift:"Maj",Control:"Ctrl",Alt:"Alt"}[k]||(k.length===1?k.toUpperCase():k));
 document.addEventListener("keydown",e=>{
-  if(!$("v-game").classList.contains("on")||e.target.closest("select,input"))return;
-  if(e.key===" "&&!e.target.closest("button")){e.preventDefault();if(rv.on){finish();return}
+  if(capture){e.preventDefault();e.stopPropagation();const act=capture;capture=null;
+    if(e.key!=="Escape"&&!/^[0-9]$/.test(e.key)){const other=Object.keys(SET.keys).find(a=>a!==act&&SET.keys[a]===e.key);if(other)SET.keys[other]=SET.keys[act];SET.keys[act]=e.key;saveSet()}
+    renderKeys();return}
+  if($("dlg").open||!$("v-game").classList.contains("on")||e.target.closest("select,input"))return;
+  const K=SET.keys;
+  if(e.key===K.pause&&!(e.key===" "&&e.target.closest("button"))){e.preventDefault();if(rv.on){finish();return}
     if(cur&&!cur.yt){if(audio.paused){audio.play().catch(()=>{});setIcon(cur.el,true)}else{audio.pause();setIcon(cur.el,false)}}else if(cur)stop();return}
-  if(e.key==="ArrowRight"||(e.key==="Enter"&&$("skip").classList.contains("go")&&!e.target.closest(".cover,button")))next();else if(e.key==="ArrowLeft")prev();
-  else if(/^[0-9]$/.test(e.key)){const k=e.key==="0"?9:+e.key-1;if(listNow[k]&&!(cardsEl()[k]||{}).classList?.contains("wait"))keep(listNow[k])}});
+  if(e.key===K.next){e.preventDefault();next();return}
+  if(e.key===K.prev){e.preventDefault();prev();return}
+  if(e.key===K.ok&&$("skip").classList.contains("go")&&!e.target.closest(".cover,button")){e.preventDefault();next();return}
+  if(SET.digits&&/^[0-9]$/.test(e.key)){const k=e.key==="0"?9:+e.key-1;if(listNow[k]&&!(cardsEl()[k]||{}).classList?.contains("wait"))keep(listNow[k])}},true);
+function renderKeys(){$("keys").innerHTML=ACTIONS.map(([a,l])=>`<div class="set"><span>${esc(l)}</span><button class="kbd${capture===a?" wait":""}" data-a="${a}">${capture===a?"Appuie sur une touche…":esc(keyName(SET.keys[a]))}</button></div>`).join("");
+  for(const b of $("keys").querySelectorAll(".kbd"))b.onclick=()=>{capture=b.dataset.a;renderKeys()}}
+function renderSettings(){$("vol").value=SET.vol;$("volTxt").textContent=SET.vol+" %";$("rev").value=SET.reveal;$("revTxt").textContent=SET.reveal+" secondes";
+  $("mute").setAttribute("aria-pressed",SET.mute);$("autoTop").setAttribute("aria-pressed",SET.autoTop);$("digits").setAttribute("aria-pressed",SET.digits);$("fastSet").setAttribute("aria-pressed",S.fast);renderKeys()}
+$("gear").onclick=()=>{renderSettings();$("dlg").showModal()};
+const closeDlg=()=>{capture=null;$("dlg").close()};$("dlgClose").onclick=closeDlg;$("dlgOk").onclick=closeDlg;
+$("dlg").addEventListener("click",e=>{if(e.target===$("dlg"))closeDlg()});
+$("vol").oninput=()=>{SET.vol=+$("vol").value;if(SET.vol>0)SET.mute=false;applyAudio();saveSet();renderSettings()};
+$("rev").oninput=()=>{SET.reveal=+$("rev").value;saveSet();$("revTxt").textContent=SET.reveal+" secondes"};
+$("mute").onclick=()=>{SET.mute=!SET.mute;applyAudio();saveSet();renderSettings()};
+$("autoTop").onclick=()=>{SET.autoTop=!SET.autoTop;saveSet();renderSettings()};
+$("digits").onclick=()=>{SET.digits=!SET.digits;saveSet();renderSettings()};
+$("fastSet").onclick=()=>{if($("v-game").classList.contains("on"))$("fast").click();else{S.fast=!S.fast;save();$("fastHome").setAttribute("aria-pressed",S.fast)}renderSettings()};
+$("setReset").onclick=()=>{SET=JSON.parse(JSON.stringify(DEF));saveSet();applyAudio();renderSettings()};
 const start=location.hash.slice(1);
 show(["home","game","recap"].includes(start)?start:"home");
 addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(["home","game","recap"].includes(h))show(h)});
