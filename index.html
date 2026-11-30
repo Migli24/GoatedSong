@@ -267,7 +267,7 @@ const MODES={
  lat:{name:"Latino",flags:["es","mx"],raw:()=>window.RAW_LAT,urb:()=>window.RAW_LAT_URB,lede:"De 1970 à 2025, dix tubes en espagnol par an, de la salsa au reggaeton en passant par la ballade et la pop latine. Tu écoutes, tu n'en gardes qu'un."},
  mix:{name:"Global",flags:["globe"],raw:null,lede:"Toutes les cultures mélangées : chaque année, des tubes francophones, anglophones et latinos face à face. Tu n'en gardes qu'un."}};
 let DATA={},YEARS=[];
-const parse=raw=>{const d={};for(const y in raw)d[y]=raw[y].split(";").map(x=>{const[t,a,g]=x.split("|");return{t,a,g}});return d};
+const parse=raw=>{const d={};for(const y in raw)d[y]=raw[y].split(";").map(x=>{const[t,a,g,id]=x.split("|");return id?{t,a,g,id:+id}:{t,a,g}});return d}; /* 4e champ optionnel : id Deezer du titre */
 function buildData(){const m=S.mode,src=k=>S.filter==="all"?MODES[k].raw():MODES[k].urb();
   if(m!=="mix")DATA=parse(src(m)||{});
   else{ /* Global : on pioche à tour de rôle dans chaque culture (anglophone, francophone, latino) jusqu'à 10 titres */
@@ -311,33 +311,35 @@ const pickKey=s=>s.t+"|"+s.a;
 
 /* ---- catalogue Deezer (pochette + extrait de 30 s), JSONP, cache local ---- */
 /* Titres dont la recherche automatique tombe à côté : id Deezer imposé */
-const DZFIX={"Le Banana Split|Lio":2417394,"Viens boire un p'tit coup à la maison|Licence IV":263290,"À nos actes manqués|Fredericks Goldman Jones":730170052,"Né en 17 à Leidenstadt|Fredericks Goldman Jones":730170002,"Rouge|Fredericks Goldman Jones":730284652,"Suzette|Dany Brillant":701967,"Laissez passer les rêves|Michel Berger & France Gall":46279321,"Sensualité|Axelle Red":811201692,"Elle te rend dingue|Nuttea":3320764,"Partir un jour|2Be3":3099806,"Belle|Garou, Daniel Lavoie & Patrick Fiori":72317802,"Châtelet Les Halles|Florent Pagny":922716,"Les Rois du monde|Roméo et Juliette":5104476,"Sous le vent|Garou & Céline Dion":4037098481,"Laisse parler les gens|Jocelyne Labylle, Cheela & Passi":65004123,"Lettre du front|Kenza Farah & Sefyu":127200387,"Sort le cross volé|Jul":75867421,"Ceux qu'on était|Pierre Garnier":2642921822,"Solitaire|Werenoi":1850878587,"Ciel|Gims":3045169941,"I love you|Dadju":2570360062,"Kongolese sous BBL|Theodora":3005445881,"Ensemble|Aliocha Schneider & Charlotte Cardin":3045228051,"Un monde à l'autre|Werenoi & Gims":3538842341,"T'as l'look coco|Laroche Valmont":1056341702,"Le Cœur grenadine|Laurent Voulzy":2484744};
+const DZFIX={"Femme like U|K-Maro":613093802,"Le Banana Split|Lio":2417394,"Viens boire un p'tit coup à la maison|Licence IV":263290,"À nos actes manqués|Fredericks Goldman Jones":730170052,"Né en 17 à Leidenstadt|Fredericks Goldman Jones":730170002,"Rouge|Fredericks Goldman Jones":730284652,"Suzette|Dany Brillant":701967,"Laissez passer les rêves|Michel Berger & France Gall":46279321,"Sensualité|Axelle Red":811201692,"Elle te rend dingue|Nuttea":3320764,"Partir un jour|2Be3":3099806,"Belle|Garou, Daniel Lavoie & Patrick Fiori":72317802,"Châtelet Les Halles|Florent Pagny":922716,"Les Rois du monde|Roméo et Juliette":5104476,"Sous le vent|Garou & Céline Dion":4037098481,"Laisse parler les gens|Jocelyne Labylle, Cheela & Passi":65004123,"Lettre du front|Kenza Farah & Sefyu":127200387,"Sort le cross volé|Jul":75867421,"Ceux qu'on était|Pierre Garnier":2642921822,"Solitaire|Werenoi":1850878587,"Ciel|Gims":3045169941,"I love you|Dadju":2570360062,"Kongolese sous BBL|Theodora":3005445881,"Ensemble|Aliocha Schneider & Charlotte Cardin":3045228051,"Un monde à l'autre|Werenoi & Gims":3538842341,"T'as l'look coco|Laroche Valmont":1056341702,"Le Cœur grenadine|Laurent Voulzy":2484744};
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").replace(/\(.*?\)/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
-const CK="sus-dz-v2";let CACHE={};try{CACHE=JSON.parse(localStorage.getItem(CK)||"{}")}catch(e){}
+const CK="sus-dz-v3";let CACHE={};try{CACHE=JSON.parse(localStorage.getItem(CK)||"{}")}catch(e){}
 const saveCache=()=>{try{localStorage.setItem(CK,JSON.stringify(CACHE))}catch(e){}};
 const PREV={}; /* liens d'extraits (ils expirent) : gardés en mémoire 15 min */
 let jn=0;const queue=[],pending={};let busy=0;
 function jsonp(url){return new Promise(res=>{const cb="__dz"+(++jn),sc=document.createElement("script");
   const done=d=>{delete window[cb];sc.remove();res(d)};const to=setTimeout(()=>done(null),8000);
   window[cb]=d=>{clearTimeout(to);done(d)};sc.src=url+(url.includes("?")?"&":"?")+"output=jsonp&callback="+cb;sc.onerror=()=>{clearTimeout(to);done(null)};document.head.appendChild(sc)})}
-function pump(){while(busy<4&&queue.length){const [s,r]=queue.shift();busy++;fetchSong(s).then(v=>{busy--;r(v);setTimeout(pump,120)})}}
+function pump(){while(busy<2&&queue.length){const [s,r]=queue.shift();busy++;fetchSong(s).then(v=>{busy--;r(v);setTimeout(pump,120)})}}
 function lookup(s){const k=pickKey(s);if(CACHE[k])return Promise.resolve(CACHE[k]);
   if(!pending[k])pending[k]=new Promise(r=>{queue.push([s,r]);pump()}).then(v=>{delete pending[k];return v});return pending[k]}
 async function fetchSong(s){
   const k=pickKey(s);
-  if(DZFIX[k]){const d=await jsonp("https://api.deezer.com/track/"+DZFIX[k]);if(!d||!d.id)return null;
+  const fid=DZFIX[k]||s.id;
+  if(fid){const d=await jsonp("https://api.deezer.com/track/"+fid);if(!d||!d.id)return null;
     if(d.preview)PREV[k]={u:d.preview,t:Date.now()};return CACHE[k]={id:d.id,art:d.album&&d.album.cover_big||"",rank:d.rank||0},saveCache(),CACHE[k]}
   const art=s.a.split(/,|&| et |\(/)[0].trim(),tt=s.t.replace(/\(.*?\)/g,"").trim();
-  let d=await jsonp("https://api.deezer.com/search?q="+encodeURIComponent(`artist:"${art}" track:"${tt}"`));let list=(d&&d.data)||[];
-  if(!list.length){d=await jsonp("https://api.deezer.com/search?q="+encodeURIComponent(tt+" "+art));list=(d&&d.data)||[]}
-  if(!d)return null;
+  /* deux recherches (précise + simple) : la recherche précise de Deezer renvoie parfois une liste vide */
+  const d1=await jsonp("https://api.deezer.com/search?q="+encodeURIComponent(`artist:"${art}" track:"${tt}"`));
+  const d2=await jsonp("https://api.deezer.com/search?q="+encodeURIComponent(tt+" "+art));
+  if(!d1&&!d2)return null;const list=[...((d1&&d1.data)||[]),...((d2&&d2.data)||[])];
   const na=norm(art),nt=norm(tt);let best=null,bs=-9;
-  for(const r of list.slice(0,25)){let sc=0;const ra=norm(r.artist.name),rt=norm(r.title);
+  for(const r of list){let sc=0;const ra=norm(r.artist.name),rt=norm(r.title);
     if(ra===na)sc+=4;else if(ra.includes(na)||na.includes(ra))sc+=3;
     if(rt===nt)sc+=4;else if(rt.startsWith(nt)||nt.startsWith(rt))sc+=2;else if(rt.includes(nt)||nt.includes(rt))sc+=1;
     if(/live|remix|karaok|instrumental|acoustique|symphonique/i.test(r.title+" "+(r.title_version||""))&&!/live|remix/i.test(s.t))sc-=2;
     if(r.preview)sc+=.5;sc+=Math.min(1,(r.rank||0)/800000);if(sc>bs){bs=sc;best=r}}
-  if(!best||bs<5)return CACHE[k]={id:0,art:"",rank:0},saveCache(),CACHE[k];
+  if(!best||bs<5){if(!d1||!d2)return null;return CACHE[k]={id:0,art:"",rank:0},saveCache(),CACHE[k]}
   if(best.preview)PREV[k]={u:best.preview,t:Date.now()};
   CACHE[k]={id:best.id,art:best.album&&best.album.cover_big||"",rank:best.rank||0};saveCache();return CACHE[k]}
 async function previewOf(s){const k=pickKey(s),p=PREV[k];if(p&&Date.now()-p.t<9e5)return p.u;
