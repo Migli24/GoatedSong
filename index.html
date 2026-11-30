@@ -86,7 +86,7 @@ select{min-height:40px;font-size:16px;padding:6px 12px;border-radius:12px;border
 .res{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(to top,rgba(0,0,0,.78),rgba(0,0,0,.15) 60%);animation:fade .4s}
 .res b{font:clamp(22px,4.5vh,44px)/1 Anton,Impact,sans-serif;color:#fff;padding:0 8px 6px;white-space:nowrap}
 .res i{display:block;height:6px;background:var(--red);width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
-.res .top{position:absolute;top:6px;left:6px;white-space:nowrap;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px}
+.res .n1{position:absolute;top:6px;left:6px;white-space:nowrap;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px}
 .cover.playing .res{background:linear-gradient(to top,rgba(0,0,0,.6),transparent 60%)}
 @keyframes fade{from{opacity:0}}
 .est{font-size:12px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
@@ -118,8 +118,8 @@ h2{font:clamp(30px,5vh,52px)/1.05 Anton,Impact,sans-serif;margin:0}
   .meta{flex:1;flex-direction:column;align-items:stretch;justify-content:space-between}
   .keep{min-height:30px;font-size:13px}
   .play{width:28px;height:28px;right:4px;bottom:6px}.play svg{width:12px;height:12px}
-  .src,.card .g,.nav-txt,.top em{display:none}
-  .res b{font-size:clamp(16px,3.2vh,26px);padding:0 4px 4px}.res .top{top:3px;left:3px;font-size:10px;padding:1px 5px}
+  .src,.card .g,.nav-txt,.n1 em{display:none}
+  .res b{font-size:clamp(16px,3.2vh,26px);padding:0 4px 4px}.res .n1{top:3px;left:3px;font-size:10px;padding:1px 5px}
   .gamehead .row{margin-left:0}
 }
 @media(max-height:560px){.card .g{display:none}}
@@ -409,7 +409,7 @@ async function showResults(autoplay){
   const top=pc.indexOf(Math.max(...pc));$("est").hidden=false;
   $("skip").classList.add("go");$("skip").innerHTML=YEARS.indexOf(y)<YEARS.length-1?'Année suivante →':'Voir ma bande-son →';
   cardsEl().forEach((c,i)=>{c.classList.remove("wait");const cv=c.querySelector(".cover");cv.querySelector(".res")?.remove();
-    const r=document.createElement("span");r.className="res";r.innerHTML=`${i===top?'<span class="top">N°1<em> des votes</em></span>':""}<b>${pc[i]} %</b><i></i>`;
+    const r=document.createElement("span");r.className="res";r.innerHTML=`${i===top?'<span class="n1">N°1<em> des votes</em></span>':""}<b>${pc[i]} %</b><i></i>`;
     cv.appendChild(r);requestAnimationFrame(()=>requestAnimationFrame(()=>{r.querySelector("i").style.width=pc[i]+"%"}))});
   if(autoplay){const c=cardsEl()[top];if(c)play(c.querySelector(".cover"),list[top],CLIP,null)}}
 function next(){const i=YEARS.indexOf(S.year);if(i<YEARS.length-1){S.year=YEARS[i+1];save();endReveal();renderGame()}else show("recap")}
