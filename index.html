@@ -119,6 +119,12 @@ h2{font:clamp(30px,5vh,52px)/1.05 Anton,Impact,sans-serif;margin:0}
 .flags svg{height:20px;width:30px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 .flags svg.globe{width:24px;height:24px;box-shadow:none;border-radius:0}
 @media(max-width:760px){.modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* années */
+.yrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ybtn{min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font:20px/1 Anton,Impact,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px}
+.ybtn small{font:600 10px/1.1 "DM Sans",sans-serif;color:var(--mute);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ybtn.done{border-color:var(--ink)}
+.ybtn.cur{background:var(--red);border-color:var(--red);color:#fff}.ybtn.cur small{color:#fff}
 /* réglages */
 .gear{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);display:grid;place-items:center;padding:0}
 .gear svg{width:20px;height:20px;fill:currentColor}
@@ -168,7 +174,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
         <div class="opt"><label id="lGenre">Genres</label>
           <div class="seg" role="group" aria-labelledby="lGenre">
             <button data-f="all" aria-pressed="true">Tous les genres</button>
-            <button data-f="urb" aria-pressed="false">Rap / Pop / R&amp;B</button>
+            <button data-f="urb" aria-pressed="false">Rap / R&amp;B</button>
           </div></div>
         <div class="row">
           <div class="opt"><label for="startYear">Commencer en</label><select id="startYear"></select></div>
@@ -192,7 +198,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <div class="row">
       <button class="btn sm" id="prev" title="Année précédente (←)">←<span class="nav-txt"> Précédente</span></button>
       <button class="btn sm" id="skip" title="Passer cette année (→)">Passer<span class="nav-txt"> l'année</span> →</button>
-      <button class="btn sm" id="revealAll" hidden>Tout afficher</button>
+      <button class="btn sm" id="yearsBtn" title="Voir toutes les années">Années</button>
       <button class="toggle" id="fast" aria-pressed="false" title="Mode rapide : les 10 titres s'affichent d'un coup, tu écoutes ceux que tu veux">
         <i></i>Rapide</button>
     </div>
@@ -218,6 +224,10 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   </div>
 </section>
 </main>
+<dialog id="ydlg"><div class="dlg">
+  <header><h3>Choisir une année</h3><button class="btn sm" id="ydlgClose">Fermer</button></header>
+  <div class="body" id="ygrid"></div>
+</div></dialog>
 <dialog id="dlg"><div class="dlg">
   <header><h3>Réglages</h3><button class="btn sm" id="dlgClose">Fermer</button></header>
   <div class="body">
@@ -237,10 +247,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 
 <script src="data/fr.js"></script>
 <script src="data/en.js"></script>
+<script src="data/fr_urb.js"></script>
+<script src="data/en_urb.js"></script>
 <script>
 {
 const G={C:"Chanson",V:"Variété",P:"Pop",R:"Rock",H:"Rap",S:"R&B / Soul",E:"Électro",D:"Disco / Funk",G:"Reggae",Z:"Afro / Zouk",F:"Folk",M:"Comédie musicale",K:"Country",B:"Ballade",T:"Salsa / Tropical",U:"Reggaeton"};
-const URB="HPS";
 /* ---- modes de jeu ---- */
 const FL={
  fr:'<svg viewBox="0 0 3 2"><rect width="1" height="2" fill="#002654"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce1126"/></svg>',
@@ -251,22 +262,24 @@ const FL={
  mx:'<svg viewBox="0 0 3 2"><rect width="1" height="2" fill="#006847"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce1126"/><circle cx="1.5" cy="1" r=".28" fill="#8c5a2b"/></svg>',
  globe:'<svg class="globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19M4.5 6.5h15M4.5 17.5h15"/></svg>'};
 const MODES={
- fr:{name:"Francophone",flags:["fr","be"],raw:()=>window.RAW_FR,lede:"De 1970 à 2025, dix tubes francophones par an, de la chanson au rap en passant par le disco, le rock et le zouk. Tu écoutes, tu n'en gardes qu'un. À la fin, tu as ta bande-son."},
- en:{name:"Anglophone",flags:["uk","us"],raw:()=>window.RAW_EN,lede:"De 1970 à 2025, dix tubes américains et britanniques par an, du rock au rap en passant par la soul, le disco et la pop. Tu écoutes, tu n'en gardes qu'un."},
- lat:{name:"Latino",flags:["es","mx"],raw:()=>window.RAW_LAT,lede:"De 1970 à 2025, dix tubes en espagnol par an, de la salsa au reggaeton en passant par la ballade et la pop latine. Tu écoutes, tu n'en gardes qu'un."},
+ fr:{name:"Francophone",flags:["fr","be"],raw:()=>window.RAW_FR,urb:()=>window.RAW_FR_URB,lede:"De 1970 à 2025, dix tubes francophones par an, de la chanson au rap en passant par le disco, le rock et le zouk. Tu écoutes, tu n'en gardes qu'un. À la fin, tu as ta bande-son."},
+ en:{name:"Anglophone",flags:["uk","us"],raw:()=>window.RAW_EN,urb:()=>window.RAW_EN_URB,lede:"De 1970 à 2025, dix tubes américains et britanniques par an, du rock au rap en passant par la soul, le disco et la pop. Tu écoutes, tu n'en gardes qu'un."},
+ lat:{name:"Latino",flags:["es","mx"],raw:()=>window.RAW_LAT,urb:()=>window.RAW_LAT_URB,lede:"De 1970 à 2025, dix tubes en espagnol par an, de la salsa au reggaeton en passant par la ballade et la pop latine. Tu écoutes, tu n'en gardes qu'un."},
  mix:{name:"Global",flags:["globe"],raw:null,lede:"Toutes les cultures mélangées : chaque année, des tubes francophones, anglophones et latinos face à face. Tu n'en gardes qu'un."}};
-const URB_FROM={fr:1990,en:1985,lat:2004,mix:1990}; /* filtre Rap / Pop / R&B : à partir de quelle année */
 let DATA={},YEARS=[];
 const parse=raw=>{const d={};for(const y in raw)d[y]=raw[y].split(";").map(x=>{const[t,a,g]=x.split("|");return{t,a,g}});return d};
-function buildData(){const m=S.mode;
-  if(m!=="mix")DATA=parse(MODES[m].raw()||{});
-  else{const pools=["en","fr","lat"].filter(k=>MODES[k].raw()).map(k=>parse(MODES[k].raw()));const take={0:4,1:3,2:3};DATA={};
-    const n=pools.length;const quota=n===3?[4,3,3]:n===2?[5,5]:[10];
-    for(const y in pools[0]){let row=[];pools.forEach((p,i)=>{const l=(p[y]||[]).slice().sort((a,b)=>hash(a.t+y)-hash(b.t+y));row=row.concat(l.slice(0,quota[i]))});
+function buildData(){const m=S.mode,src=k=>S.filter==="all"?MODES[k].raw():MODES[k].urb();
+  if(m!=="mix")DATA=parse(src(m)||{});
+  else{ /* Global : on pioche à tour de rôle dans chaque culture (anglophone, francophone, latino) jusqu'à 10 titres */
+    const pools=["en","fr","lat"].map(k=>src(k)).filter(Boolean).map(parse);DATA={};
+    const ys=[...new Set(pools.flatMap(p=>Object.keys(p)))].filter(y=>pools.filter(p=>p[y]).length>=Math.min(2,pools.length));
+    for(const y of ys){const ls=pools.filter(p=>p[y]).map(p=>p[y].slice().sort((a,b)=>hash(a.t+y)-hash(b.t+y)));const row=[];
+      for(let i=0;row.length<10&&i<10;i++)for(const l of ls)if(row.length<10&&l[i])row.push(l[i]);
       DATA[y]=row.sort((a,b)=>hash(a.a+y)-hash(b.a+y))}}
-  YEARS=Object.keys(DATA).map(Number).filter(y=>S.filter==="all"||y>=URB_FROM[m]);
+  YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!YEARS.includes(S.year))S.year=YEARS[0]}
-function setMode(m){S.mode=m;S.pm[m]=S.pm[m]||{};S.picks=S.pm[m];buildData();save()}
+const pk=()=>S.mode+(S.filter==="all"?"":"-urb"); /* choix séparés par mode et par version */
+function setMode(m){S.mode=m;S.pm[pk()]=S.pm[pk()]||{};S.picks=S.pm[pk()];buildData();save()}
 /* Refrains choisis à la main : "Titre|Artiste": "idYouTube@seconde_de_début".
    Ces titres sont lus depuis YouTube à partir de cette seconde ;
    les autres utilisent l'extrait de 30 s du catalogue Deezer. */
@@ -293,7 +306,7 @@ const HUES=[4,18,32,46,92,150,172,192,212,232,262,288,318,340];
 function sleeve(s){const h=hash(s.t+s.a),hue=HUES[h%HUES.length],h2=(hue+150)%360;
   const first=s.t.replace(/^(L'|Le |La |Les |Un |Une |À |Ça )/i,"").trim().charAt(0).toUpperCase();
   return `<div class="sleeve" style="--h:${hue}"><span class="art" style="background:radial-gradient(circle at ${20+(h>>9)%60}% 30%,hsl(${h2} 80% 58%) 0 24%,transparent 24.5%)"></span><span class="let">${esc(first)}</span></div>`}
-const songsFor=y=>DATA[y].map((s,i)=>({...s,i})).filter(s=>S.filter==="all"||URB.includes(s.g));
+const songsFor=y=>(DATA[y]||[]).map((s,i)=>({...s,i}));
 const pickKey=s=>s.t+"|"+s.a;
 
 /* ---- catalogue Deezer (pochette + extrait de 30 s), JSONP, cache local ---- */
@@ -365,7 +378,7 @@ function toggle(el,s){
 /* ---- mode un par un ---- */
 let rv={on:false,i:-1};
 const cardsEl=()=>[...$("grid").querySelectorAll(".card")];
-function startReveal(){rv={on:true,i:-1};$("revealAll").hidden=false;step()}
+function startReveal(){rv={on:true,i:-1};step()}
 async function step(){if(!rv.on)return;rv.i++;const cards=cardsEl();
   if(rv.i>=cards.length){endReveal();return}
   const c=cards[rv.i];c.classList.remove("wait");const s=listNow[rv.i],me=rv;
@@ -373,7 +386,7 @@ async function step(){if(!rv.on)return;rv.i++;const cards=cardsEl();
   if(rv!==me)return;
   if(r==="nosound")setTimeout(()=>{if(rv===me)step()},1200);
   if(r==="blocked")endReveal()}
-function endReveal(){rv={on:false,i:-1};stop();$("revealAll").hidden=true;for(const c of cardsEl())c.classList.remove("wait")}
+function endReveal(){rv={on:false,i:-1};stop();for(const c of cardsEl())c.classList.remove("wait")}
 
 /* ---- vues ---- */
 let listNow=[];
@@ -385,7 +398,7 @@ function renderHome(){
   for(const b of document.querySelectorAll(".seg button"))b.setAttribute("aria-pressed",b.dataset.f===S.filter);
   $("fastHome").setAttribute("aria-pressed",S.fast);
   $("startYear").innerHTML=YEARS.map(y=>`<option>${y}</option>`).join("");
-  $("lede").textContent=MODES[S.mode].lede+(S.filter==="all"?"":` Filtre Rap / Pop / R&B : à partir de ${URB_FROM[S.mode]}.`);
+  $("lede").textContent=MODES[S.mode].lede+(S.filter==="all"?"":` Version Rap / R&B : 10 titres par an à partir de ${YEARS[0]}.`);
   $("modes").innerHTML=Object.entries(MODES).map(([k,m])=>{const off=k==="lat"&&!window.RAW_LAT;
     return `<button class="mode" data-m="${k}" aria-pressed="${S.mode===k}"${off?" disabled":""}><span class="flags">${m.flags.map(f=>FL[f]).join("")}</span>${m.name}${off?"<small>bientôt</small>":""}</button>`}).join("");
   for(const b of $("modes").querySelectorAll(".mode"))b.onclick=()=>{setMode(b.dataset.m);renderHome()};
@@ -456,7 +469,7 @@ function next(){const i=YEARS.indexOf(S.year);if(i<YEARS.length-1){S.year=YEARS[
 function prev(){const i=YEARS.indexOf(S.year);if(i>0){S.year=YEARS[i-1];save();endReveal();renderGame()}}
 function renderRecap(){
   const n=Object.keys(S.picks).length;
-  $("rSum").textContent=n?`${n} année${n>1?"s":""} sur ${YEARS.length} · ${MODES[S.mode].name} · ${S.filter==="all"?"tous les genres":"Rap / Pop / R&B"}`:"";
+  $("rSum").textContent=n?`${n} année${n>1?"s":""} sur ${YEARS.length} · ${MODES[S.mode].name} · ${S.filter==="all"?"tous les genres":"Rap / R&B"}`:"";
   if(!n){$("rList").innerHTML=`<p class="empty">Tu n'as encore gardé aucun titre. Lance une partie pour commencer ta bande-son.</p>`;$("rGenres").innerHTML="";return}
   const count={};let html="";
   for(let d=1970;d<=2020;d+=10){if(!YEARS.some(y=>y>=d&&y<d+10))continue;html+=`<div class="dec"><h4>Années ${String(d).slice(2)}</h4>`;
@@ -471,24 +484,30 @@ function renderRecap(){
   $("rGenres").innerHTML=Object.entries(count).sort((a,b)=>b[1]-a[1]).map(([g,c])=>`<div class="gb"><span>${esc(G[g])}</span><span class="t"><i style="width:${c/max*100}%"></i></span><span class="n">${c}</span></div>`).join("")}
 const listText=()=>`Ma bande-son GoatedSong (${MODES[S.mode].name})\n`+YEARS.filter(y=>S.picks[y]).map(y=>{const[t,a]=S.picks[y].split("|");return `${y} : ${t} (${a})`}).join("\n");
 
-for(const b of document.querySelectorAll(".seg button"))b.onclick=()=>{S.filter=b.dataset.f;buildData();save();renderHome()};
+for(const b of document.querySelectorAll(".seg button"))b.onclick=()=>{S.filter=b.dataset.f;setMode(S.mode);renderHome()};
 $("fastHome").onclick=()=>{S.fast=!S.fast;save();$("fastHome").setAttribute("aria-pressed",S.fast)};
 $("newGame").onclick=()=>{const b=$("newGame");if(Object.keys(S.picks).length&&!b.dataset.sure){b.dataset.sure=1;b.textContent="Effacer mes choix et recommencer ?";return}
-  delete b.dataset.sure;b.textContent="Nouvelle partie";S.pm[S.mode]=S.picks={};S.year=+$("startYear").value;save();show("game")};
+  delete b.dataset.sure;b.textContent="Nouvelle partie";S.pm[pk()]=S.picks={};S.year=+$("startYear").value;save();show("game")};
 $("resume").onclick=()=>show("game");
 $("goHome").onclick=()=>show("home");$("navPlay").onclick=()=>show("game");$("navRecap").onclick=()=>show("recap");
-$("prev").onclick=prev;$("skip").onclick=next;$("revealAll").onclick=endReveal;
+$("prev").onclick=prev;$("skip").onclick=next;
+$("yearsBtn").onclick=()=>{const dec={};for(const y of YEARS)(dec[Math.floor(y/10)*10]=dec[Math.floor(y/10)*10]||[]).push(y);
+  $("ygrid").innerHTML=Object.entries(dec).map(([d,ys])=>`<h4>Années ${String(d).slice(2)}</h4><div class="yrow">${ys.map(y=>{const k=S.picks[y],t=k?k.split("|")[0]:"";
+    return `<button class="ybtn${k?" done":""}${y===S.year?" cur":""}" data-y="${y}" title="${esc(t)}">${y}${k?`<small>${esc(t)}</small>`:""}</button>`}).join("")}</div>`).join("");
+  for(const b of $("ygrid").querySelectorAll(".ybtn"))b.onclick=()=>{$("ydlg").close();S.year=+b.dataset.y;save();endReveal();renderGame()};
+  $("ydlg").showModal();$("ygrid").querySelector(".cur")?.scrollIntoView({block:"center"})};
+$("ydlgClose").onclick=()=>$("ydlg").close();$("ydlg").addEventListener("click",e=>{if(e.target===$("ydlg"))$("ydlg").close()});
 $("fast").onclick=()=>{S.fast=!S.fast;save();$("fast").setAttribute("aria-pressed",S.fast);if(S.fast)endReveal();else{stop();renderGame()}};
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(listText());$("copyMsg").textContent="Liste copiée."}catch(e){$("copyMsg").textContent="Copie refusée par le navigateur."}};
 $("reset").onclick=()=>{const b=$("reset");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Confirmer ?";return}
-  delete b.dataset.sure;b.textContent="Tout effacer";S.pm[S.mode]=S.picks={};S.year=YEARS[0];save();renderRecap()};
+  delete b.dataset.sure;b.textContent="Tout effacer";S.pm[pk()]=S.picks={};S.year=YEARS[0];save();renderRecap()};
 let capture=null;
 const keyName=k=>({" ":"Espace",ArrowRight:"→",ArrowLeft:"←",ArrowUp:"↑",ArrowDown:"↓",Enter:"Entrée",Backspace:"Retour",Tab:"Tab",Shift:"Maj",Control:"Ctrl",Alt:"Alt"}[k]||(k.length===1?k.toUpperCase():k));
 document.addEventListener("keydown",e=>{
   if(capture){e.preventDefault();e.stopPropagation();const act=capture;capture=null;
     if(e.key!=="Escape"&&!/^[0-9]$/.test(e.key)){const other=Object.keys(SET.keys).find(a=>a!==act&&SET.keys[a]===e.key);if(other)SET.keys[other]=SET.keys[act];SET.keys[act]=e.key;saveSet()}
     renderKeys();return}
-  if($("dlg").open||!$("v-game").classList.contains("on")||e.target.closest("select,input"))return;
+  if($("dlg").open||$("ydlg").open||!$("v-game").classList.contains("on")||e.target.closest("select,input"))return;
   const K=SET.keys;
   if(e.key===K.pause&&!(e.key===" "&&e.target.closest("button"))){e.preventDefault();if(rv.on){finish();return}
     if(cur&&!cur.yt){if(audio.paused){audio.play().catch(()=>{});setIcon(cur.el,true)}else{audio.pause();setIcon(cur.el,false)}}else if(cur)stop();return}
