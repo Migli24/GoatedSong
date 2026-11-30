@@ -13,7 +13,7 @@ Un seul son francophone par année, de 1970 à 2025 : écoute 10 tubes, garde to
 
 ## Sons et pochettes
 
-- Par défaut, la pochette et l'extrait de 30 s viennent du catalogue Apple Music.
+- Par défaut, la pochette et l'extrait de 30 s viennent du catalogue Deezer (les titres mal trouvés par la recherche ont un id imposé dans `DZFIX`).
 - Les refrains choisis à la main sont listés dans `CHORUS` dans `index.html` (`"Titre|Artiste": "idYouTube@seconde"`) : ces titres sont lus depuis YouTube à partir du refrain.
 
 ## Modifier les listes

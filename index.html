@@ -83,8 +83,6 @@ select{min-height:40px;font-size:16px;padding:6px 12px;border-radius:12px;border
 .card .g{font-size:11px;color:var(--mute)}
 .keep{flex:none;min-height:34px;border-radius:999px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:4px 10px}
 .card.kept .keep{background:var(--red);border-color:var(--red);color:#fff}
-.gate{position:absolute;inset:0;display:none;place-items:center;background:rgba(0,0,0,.45);z-index:5}
-.gate.on{display:grid}
 /* récap */
 #v-recap{flex-direction:column;padding:clamp(10px,2vh,24px) max(3vw,12px)}
 h2{font:clamp(30px,5vh,52px)/1.05 Anton,Impact,sans-serif;margin:0}
@@ -163,7 +161,6 @@ h2{font:clamp(30px,5vh,52px)/1.05 Anton,Impact,sans-serif;margin:0}
     </div>
   </div>
   <div class="grid" id="grid"></div>
-  <div class="gate" id="gate"><button class="btn main" id="gateBtn">▶ Lancer l'écoute</button></div>
 </section>
 
 <section class="view" id="v-recap">
@@ -200,7 +197,7 @@ const RAW={
 1977:"Lettre à France|Michel Polnareff|P;Laisse béton|Renaud|C;Rockollection|Laurent Voulzy|P;Où sont les femmes ?|Patrick Juvet|D;Prendre un enfant|Yves Duteil|C;Alexandrie Alexandra|Claude François|D;Les Marquises|Jacques Brel|C;Hygiaphone|Téléphone|R;L'Oiseau et l'Enfant|Marie Myriam|V;Ça plane pour moi|Plastic Bertrand|R",
 1978:"Le Chanteur|Daniel Balavoine|P;Ma préférence|Julien Clerc|P;Allô maman bobo|Alain Souchon|P;Le Blues du businessman|Claude Dubois (Starmania)|M;La Fille du coupeur de joints|Hubert-Félix Thiéfaine|R;En chantant|Michel Sardou|V;Nous|Hervé Vilard|V;Petite Marie|Francis Cabrel|F;Salma ya salama|Dalida|D;Get Baque|Starshooter|R",
 1979:"La Bombe humaine|Téléphone|R;Je l'aime à mourir|Francis Cabrel|F;Manureva|Alain Chamfort|P;Champagne|Jacques Higelin|R;Monday Tuesday… Laissez-moi danser|Dalida|D;Quand t'es dans le désert|Jean-Patrick Capdevielle|R;Ma gonzesse|Renaud|C;Le Cœur grenadine|Laurent Voulzy|P;Ma gueule|Johnny Hallyday|R;Nicolas|Sylvie Vartan|V",
-1980:"Gaby oh Gaby|Alain Bashung|R;Si j'étais président|Gérard Lenorman|V;Si j'étais un homme|Diane Tell|P;Il jouait du piano debout|France Gall|P;Marche à l'ombre|Renaud|C;L'Encre de tes yeux|Francis Cabrel|F;Antisocial|Trust|R;Mon fils ma bataille|Daniel Balavoine|P;Banana Split|Lio|P;Stand the Ghetto|Bernard Lavilliers|G",
+1980:"Gaby oh Gaby|Alain Bashung|R;Si j'étais président|Gérard Lenorman|V;Si j'étais un homme|Diane Tell|P;Il jouait du piano debout|France Gall|P;Marche à l'ombre|Renaud|C;L'Encre de tes yeux|Francis Cabrel|F;Antisocial|Trust|R;Mon fils ma bataille|Daniel Balavoine|P;Le Banana Split|Lio|P;Stand the Ghetto|Bernard Lavilliers|G",
 1981:"Les Lacs du Connemara|Michel Sardou|V;Il suffira d'un signe|Jean-Jacques Goldman|R;Chacun fait (c'qui lui plaît)|Chagrin d'amour|E;Vertige de l'amour|Alain Bashung|R;Comme un avion sans ailes|Charlélie Couture|R;Il est libre Max|Hervé Cristiani|V;Tout pour la musique|France Gall|P;Manu|Renaud|C;Amoureux solitaires|Lio|P;Cherchez le garçon|Taxi Girl|E",
 1982:"L'Aventurier|Indochine|R;Femmes, je vous aime|Julien Clerc|P;Cendrillon|Téléphone|R;Quand la musique est bonne|Jean-Jacques Goldman|R;Chante|Les Forbans|R;Femme que j'aime|Jean-Luc Lahaye|V;Les Corons|Pierre Bachelet|V;Il tape sur des bambous|Philippe Lavil|Z;D'amour ou d'amitié|Céline Dion|V;Pour le plaisir|Herbert Léonard|V",
 1983:"Mourir sur scène|Dalida|V;Dès que le vent soufflera|Renaud|C;On va s'aimer|Gilbert Montagné|V;Mise au point|Jakie Quartz|P;Vladimir Ilitch|Michel Sardou|V;Idées noires|Bernard Lavilliers & Nicoletta|G;Confidence pour confidence|Jean Schultheis|V;Au bout de mes rêves|Jean-Jacques Goldman|R;Kao Bang|Indochine|R;Ils s'aiment|Daniel Lavoie|P",
@@ -211,30 +208,30 @@ const RAW={
 1988:"Nuit de folie|Début de soirée|E;Évidemment|France Gall|P;Pourvu qu'elles soient douces|Mylène Farmer|P;Je te survivrai|Jean-Pierre François|V;Mon mec à moi|Patricia Kaas|S;N'importe quoi|Florent Pagny|P;Puisque tu pars|Jean-Jacques Goldman|P;Zobi la mouche|Les Négresses vertes|R;Viens boire un p'tit coup à la maison|Licence IV|V;Marilyn & John|Vanessa Paradis|P",
 1989:"Hélène|Roch Voisine|F;Aux sombres héros de l'amer|Noir Désir|R;Casser la voix|Patrick Bruel|P;Les Valses de Vienne|François Feldman|P;À quoi je sers…|Mylène Farmer|P;Un roman d'amitié|Elsa & Glenn Medeiros|V;Le Petit Train|Les Rita Mitsouko|R;Quand j'serai KO|Alain Souchon|P;Cœur de loup|Philippe Lafontaine|P;Voilà l'été|Les Négresses vertes|R",
 1990:"Tandem|Vanessa Paradis|P;Le Baiser|Indochine|R;La Zoubida|Lagaf'|V;Une femme avec une femme|Mecano|P;Place des grands hommes|Patrick Bruel|P;Au fur et à mesure|Liane Foly|S;À nos actes manqués|Fredericks Goldman Jones|P;Daniela|Elmer Food Beat|R;Kennedy Rose|Patricia Kaas|S;Maldon|Zouk Machine|Z",
-1991:"Désenchantée|Mylène Farmer|P;Bouge de là|MC Solaar|H;Auteuil Neuilly Passy|Les Inconnus|H;Déjeuner en paix|Stephan Eicher|R;Qui a le droit|Patrick Bruel|P;Saga Africa|Yannick Noah|Z;Tam-tam de l'Afrique|IAM|H;Entrer dans la lumière|Patricia Kaas|S;Né en 17 à Leidenstadt|Fredericks Goldman Jones|P;J'ai vu|Niagara|R",
-1992:"Tostaky|Noir Désir|R;Dur dur d'être bébé !|Jordy|E;Le Chat|Pow woW|P;L'Autre Finistère|Les Innocents|P;Caroline|MC Solaar|H;Osez Joséphine|Alain Bashung|R;Le Bac G|Michel Sardou|V;Alors regarde|Patrick Bruel|P;Le Monde de demain|Suprême NTM|H;Laissez passer les rêves|France Gall|P",
-1993:"Il me dit que je suis belle|Patricia Kaas|S;Foule sentimentale|Alain Souchon|P;Le Pouvoir des fleurs|Laurent Voulzy|P;Rouge|Fredericks Goldman Jones|P;Va savoir|Liane Foly|S;Si tu m'aimes|Native|S;Nouveau western|MC Solaar|H;Plus que tout au monde|Pascal Obispo|P;Savoure le rouge|Indochine|R;Mangez-moi ! Mangez-moi !|Billy Ze Kick et les Gamins en folie|G",
+1991:"Désenchantée|Mylène Farmer|P;Bouge de là|MC Solaar|H;Suzette|Dany Brillant|V;Déjeuner en paix|Stephan Eicher|R;Qui a le droit|Patrick Bruel|P;Saga Africa|Yannick Noah|Z;Tam-tam de l'Afrique|IAM|H;Entrer dans la lumière|Patricia Kaas|S;Né en 17 à Leidenstadt|Fredericks Goldman Jones|P;J'ai vu|Niagara|R",
+1992:"Tostaky|Noir Désir|R;Dur dur d'être bébé !|Jordy|E;Le Chat|Pow woW|P;L'Autre Finistère|Les Innocents|P;Caroline|MC Solaar|H;Osez Joséphine|Alain Bashung|R;Le Bac G|Michel Sardou|V;Alors regarde|Patrick Bruel|P;Le Monde de demain|Suprême NTM|H;Laissez passer les rêves|Michel Berger & France Gall|P",
+1993:"Il me dit que je suis belle|Patricia Kaas|S;Foule sentimentale|Alain Souchon|P;Le Pouvoir des fleurs|Laurent Voulzy|P;Rouge|Fredericks Goldman Jones|P;Va savoir|Liane Foly|S;Sensualité|Axelle Red|P;Nouveau western|MC Solaar|H;Plus que tout au monde|Pascal Obispo|P;Savoure le rouge|Indochine|R;Mangez-moi ! Mangez-moi !|Billy Ze Kick et les Gamins en folie|G",
 1994:"Je danse le Mia|IAM|H;Ma petite entreprise|Alain Bashung|R;La Corrida|Francis Cabrel|F;Sous les jupes des filles|Alain Souchon|P;Sur la route|Gérald de Palmas|R;Les Filles du bord de mer|Arno|R;Je m'appelle Hélène|Hélène Rollès|V;Je retiens mon souffle|Patricia Kaas|S;Juste quelqu'un de bien|Enzo Enzo|C;Larsen|Zazie|P",
-1995:"Pour que tu m'aimes encore|Céline Dion|P;XXL|Mylène Farmer|R;Zen|Zazie|P;Chacun sa route|Tonton David|G;Qu'est-ce qu'on attend|Suprême NTM|H;Bye bye|Ménélik|H;Respect|Alliance Ethnik|H;Un homme extraordinaire|Les Innocents|P;Dieu m'a donné la foi|Ophélie Winter|S;Trop de bla-bla|Princess Erika|G",
+1995:"Pour que tu m'aimes encore|Céline Dion|P;XXL|Mylène Farmer|R;Zen|Zazie|P;Elle te rend dingue|Nuttea|G;Qu'est-ce qu'on attend|Suprême NTM|H;Bye bye|Ménélik|H;Respect|Alliance Ethnik|H;Un homme extraordinaire|Les Innocents|P;Dieu m'a donné la foi|Ophélie Winter|S;Trop de bla-bla|Princess Erika|G",
 1996:"Aïcha|Khaled|Z;Né ici|Doc Gynéco|H;California|Mylène Farmer|P;L'Homme pressé|Noir Désir|R;Partir un jour|2Be3|P;Je t'aime|Lara Fabian|V;Les Temps changent|MC Solaar|H;Tellement je t'aime|Faudel|Z;Lucie|Pascal Obispo|P;Je vous aime adieu|Hélène Ségara|V",
 1997:"J't'emmène au vent|Louise Attaque|R;Savoir aimer|Florent Pagny|V;Sache que je|Jean-Jacques Goldman|P;Petit frère|IAM|H;Je zappe et je mate|Passi|H;Mon papa à moi est un gangster|Stomy Bugsy|H;Quand j'ai peur de tout|Patricia Kaas|S;Salut|Michel Sardou|V;Nirvana|Doc Gynéco|H;Le Feu qui m'attise|Ophélie Winter|S",
 1998:"Belle|Garou, Daniel Lavoie & Patrick Fiori|M;Ma Benz|Suprême NTM|H;Tu m'oublieras|Larusso|S;Allumer le feu|Johnny Hallyday|R;La Tribu de Dana|Manau|H;S'il suffisait d'aimer|Céline Dion|P;Lambé an dro|Matmatah|R;Chanter pour ceux qui sont loin de chez eux|Lââm|S;Je sais pas jouer|Pierpoljak|G;Un point c'est toi|Zazie|P",
 1999:"Tomber la chemise|Zebda|R;Il y a trop de gens qui t'aiment|Hélène Ségara|V;L'Âme-stram-gram|Mylène Farmer|P;Vivre pour le meilleur|Johnny Hallyday|R;Le Temps des cathédrales|Bruno Pelletier (Notre-Dame de Paris)|M;Tonton du bled|113|H;Angela|Saïan Supa Crew|H;Rive gauche|Alain Souchon|P;L'Envie d'aimer|Daniel Lévi (Les Dix Commandements)|M;Chanter|Florent Pagny|V",
-2000:"Ces soirées-là|Yannick|D;Les Rois du monde|Roméo et Juliette|M;Moi… Lolita|Alizée|P;Seul|Garou|V;Jardin d'hiver|Henri Salvador|C;Parle-moi|Isabelle Boulay|V;Elle, tu l'aimes…|Hélène Ségara|V;Optimistique-moi|Mylène Farmer|P;L'Hymne de nos campagnes|Tryo|G;Si l'on marchait jusqu'à demain|Louise Attaque|R",
+2000:"Châtelet Les Halles|Florent Pagny|V;Les Rois du monde|Roméo et Juliette|M;Moi… Lolita|Alizée|P;Seul|Garou|V;Jardin d'hiver|Henri Salvador|C;Parle-moi|Isabelle Boulay|V;Elle, tu l'aimes…|Hélène Ségara|V;Optimistique-moi|Mylène Farmer|P;L'Hymne de nos campagnes|Tryo|G;Si l'on marchait jusqu'à demain|Louise Attaque|R",
 2001:"Le vent nous portera|Noir Désir|R;Les Mots|Mylène Farmer & Seal|P;Sous le vent|Garou & Céline Dion|V;Je n'ai que mon âme|Natasha St-Pier|V;Tu es mon autre|Lara Fabian & Maurane|V;J'en rêve encore|Gérald de Palmas|R;Près de moi|Lorie|P;Les Mains d'or|Bernard Lavilliers|C;La Musique|Star Academy|P;Gourmandises|Alizée|P",
 2002:"J'ai demandé à la lune|Indochine|R;Au soleil|Jenifer|P;En apesanteur|Calogero|P;Marie|Johnny Hallyday|R;Manhattan-Kaboul|Renaud & Axelle Red|C;C'est une belle journée|Mylène Farmer|P;Tu trouveras|Natasha St-Pier & Pascal Obispo|V;Qui est l'exemple ?|Rohff|H;Toute seule|Lorie|P;Premier Gaou|Magic System|Z",
-2003:"Ma liberté de penser|Florent Pagny|V;Tu es foutu|In-Grid|E;Respire|Mickey 3D|R;DJ|Diam's|H;Gravé dans la roche|Sniper|H;Qui de nous deux|M|R;Laisse parler les gens|Jacky Brown Family|Z;Hey Oh|Tragédie|S;Le Chemin|Kyo|R;Parce qu'on vient de loin|Corneille|S",
+2003:"Ma liberté de penser|Florent Pagny|V;Tu es foutu|In-Grid|E;Respire|Mickey 3D|R;DJ|Diam's|H;Gravé dans la roche|Sniper|H;Qui de nous deux|M|R;Laisse parler les gens|Jocelyne Labylle, Cheela & Passi|Z;Hey Oh|Tragédie|S;Le Chemin|Kyo|R;Parce qu'on vient de loin|Corneille|S",
 2004:"Tout le bonheur du monde|Sinsemilia|G;Femme like U|K-Maro|S;Face à la mer|Calogero & Passi|P;Seul au monde|Corneille|S;La Rivière de notre enfance|Garou & Michel Sardou|V;Dernière danse|Kyo|R;Ma philosophie|Amel Bent|S;Vois sur ton chemin|Les Choristes|C;Et c'est parti…|Nâdiya|S;Showbiz (The Battle)|M. Pokora|S",
 2005:"Un monde parfait|Ilona|P;Le Dîner|Bénabar|C;Caravane|Raphaël|R;Écris l'histoire|Grégory Lemarchal|V;Ne retiens pas tes larmes|Amel Bent|S;Avec classe|Corneille|S;Alice & June|Indochine|R;Bouger bouger|Magic System|Z;Ma révolution|Jenifer|P;Elle me contrôle|M. Pokora|S",
 2006:"La Boulette|Diam's|H;Marly-Gomont|Kamini|H;Butterfly|Superbus|R;Façon Sex|Tribal King|Z;Saint-Denis|Grand Corps Malade|H;J'te l'dis quand même|Patrick Bruel|P;Les Bobos|Renaud|C;J'traîne des pieds|Olivia Ruiz|C;Boulbi|Booba|H;Femme de couleur|Shy'm|S",
-2007:"On s'attache|Christophe Maé|P;Double je|Christophe Willem|E;Il avait les mots|Sheryfa Luna|S;La Lettre|Renan Luce|C;Je veux te voir|Yelle|E;Gibraltar|Abd al Malik|H;Lettre du ghetto|Kenza Farah|S;J'aime plus Paris|Thomas Dutronc|C;Fous ta cagoule|Fatal Bazooka|H;Confessions nocturnes|Diam's & Vitaa|H",
+2007:"On s'attache|Christophe Maé|P;Double je|Christophe Willem|E;Il avait les mots|Sheryfa Luna|S;La Lettre|Renan Luce|C;Je veux te voir|Yelle|E;Gibraltar|Abd al Malik|H;Lettre du front|Kenza Farah & Sefyu|S;J'aime plus Paris|Thomas Dutronc|C;Fous ta cagoule|Fatal Bazooka|H;Confessions nocturnes|Diam's & Vitaa|H",
 2008:"Toi + Moi|Grégoire|P;L'Effet papillon|Bénabar|C;Comme des enfants|Cœur de pirate|P;C'est chelou|Zaho|S;Ça n'finira jamais|Johnny Hallyday|R;Dégénération|Mylène Farmer|E;Dis-moi|BB Brunes|R;Le Sourire|Emmanuel Moire|P;Les Bords de mer|Julien Doré|P;Game Over|Booba|H",
 2009:"Alors on danse|Stromae|E;Ça m'énerve|Helmut Fritz|E;Lola|Superbus|R;C'est dit|Calogero|P;Résidents de la République|Alain Bashung|R;Soulman|Ben l'Oncle Soul|S;J'aimerais tellement|Jena Lee|S;Belle demoiselle|Christophe Maé|P;Ferme les yeux et imagine-toi|Soprano|H;Peter Pan|Diam's|H",
 2010:"Je veux|Zaz|C;Désolé|Sexion d'Assaut|H;Oui mais… non|Mylène Farmer|P;Pas besoin de toi|Joyce Jonathan|P;Juste une photo de toi|M. Pokora|S;Help Myself (Nous ne faisons que passer)|Gaëtan Roussel|R;Little Dolls|Indochine|R;Caesar Palace|Booba|H;Je sais|Shy'm|S;Ose|Yannick Noah|P",
 2011:"Elle me dit|Mika|P;Jamais seul|Johnny Hallyday|R;Avant qu'elle parte|Sexion d'Assaut|H;Ma meilleure|La Fouine & Zaho|H;À nos actes manqués|M. Pokora|S;Raelsan|Orelsan|H;Les Passants|Zaz|C;Les Mots|Keen'V|Z;Dingue, dingue, dingue|Christophe Maé|P;Que veux-tu|Yelle|E",
 2012:"Le Sens de la vie|Tal|P;Et alors !|Shy'm|P;C'est la vie|Khaled|Z;Lettre à la République|Kery James|H;Dreamin'|Youssoupha|H;Fresh Prince|Soprano|H;J'aimerais trop|Keen'V|Z;Pour la peine|1789, les Amants de la Bastille|M;À l'ombre|Mylène Farmer|P;La Terre est ronde|Orelsan|H",
 2013:"Papaoutai|Stromae|E;Bella|Maître Gims|S;Dernière danse|Indila|P;On ira|Zaz|C;College Boy|Indochine|R;Place de la République|Cœur de pirate|P;Blizzard|Fauve|R;Bloqué|Casseurs Flowters|H;À l'international|Tal|P;Ma direction|Sexion d'Assaut|H",
-2014:"Saint Claude|Christine and the Queens|E;Andalouse|Kendji Girac|Z;Sur ma route|Black M|H;Un jour au mauvais endroit|Calogero|P;Le Chant des sirènes|Fréro Delavega|F;Ta fête|Stromae|E;OKLM|Booba|H;Paris-Seychelles|Julien Doré|P;Tourner dans le vide|Indila|P;Sors le cross volé|Jul|H",
+2014:"Saint Claude|Christine and the Queens|E;Andalouse|Kendji Girac|Z;Sur ma route|Black M|H;Un jour au mauvais endroit|Calogero|P;Le Chant des sirènes|Fréro Delavega|F;Ta fête|Stromae|E;OKLM|Booba|H;Paris-Seychelles|Julien Doré|P;Tourner dans le vide|Indila|P;Sort le cross volé|Jul|H",
 2015:"Est-ce que tu m'aimes ?|Maître Gims|S;Jour 1|Louane|P;Pas là|Vianney|F;Le Monde ou rien|PNL|H;On verra|Nekfeu|H;On écrit sur les murs|Kids United|P;Wesh alors|Jul|H;Les Yeux de la mama|Kendji Girac|Z;Christine|Christine and the Queens|E;La Malinche|Feu! Chatterton|R",
 2016:"Il est où le bonheur|Christophe Maé|P;Cosmo|Soprano|H;Un homme debout|Claudio Capéo|V;Bruxelles|Boulevard des Airs|P;J'ai cherché|Amir|P;Je m'en vais|Vianney|F;Le Lac|Julien Doré|P;A Kele Nta|MHD|Z;DKR|Booba|H;Cette année-là|M. Pokora|S",
 2017:"Dommage|Bigflo & Oli|H;Chocolat|Lartiste|Z;Macarena|Damso|H;Basique|Orelsan|H;Réseaux|Niska|H;Kid|Eddy de Pretto|C;La Loi de Murphy|Angèle|P;On dirait|Amir|P;L'Amour en solitaire|Juliette Armanet|P;Mon précieux|Soprano|H",
@@ -244,12 +241,12 @@ const RAW={
 2021:"Voilà|Barbara Pravi|C;Le Reste|Clara Luciani|P;Jefe|Ninho|H;Santé|Stromae|E;L'Odeur de l'essence|Orelsan|H;Le Dernier Jour du disco|Juliette Armanet|D;N'y pense plus|Tayc|S;Bruxelles je t'aime|Angèle|P;Die|Gazo|H;Dernier métro|Kendji Girac & Gims|Z",
 2022:"L'Enfer|Stromae|E;Un jour je marierai un ange|Pierre de Maere|P;Meuda|Tiakola|H;La Quête|Orelsan|H;Le Temps|Tayc|S;Beau-papa|Vianney|F;Libre|Angèle|P;Notre Dame|Gazo & Tiakola|H;Doudou|Aya Nakamura|S;Ma meilleure ennemie|Stromae & Pomme|P",
 2023:"Mon amour|Slimane|V;La Symphonie des éclairs|Zaho de Sagazan|E;Bolide allemand|SDM|H;Petit génie|Jungeli, Imen Es, Alonzo, Abou Debeing & Lossa|Z;4 Kampé|Joé Dwèt Filé|Z;Spider|Gims & Dystinct|S;Bécane|Yamê|S;Chemin d'or|Werenoi|H;Secret|Louane|P;Casanova|Soolking & Gazo|H",
-2024:"Popcorn salé|Santa|R;Ce qu'on était|Pierre Garnier|P;Ciel|Gims|S;Solitaire|Werenoi|H;Thema|Dadju & Tayc|S;Kongolese sous BBL|Theodora|H;Mauvais garçon|Héléna|P;Tout pour moi|Clara Luciani|P;Les Gens|Charlotte Cardin|P;Recommence-moi|Santa|R",
+2024:"Popcorn salé|Santa|R;Ceux qu'on était|Pierre Garnier|P;Ciel|Gims|S;Solitaire|Werenoi|H;I love you|Dadju|S;Kongolese sous BBL|Theodora|H;Mauvais garçon|Héléna|P;Tout pour moi|Clara Luciani|P;Ensemble|Aliocha Schneider & Charlotte Cardin|P;Recommence-moi|Santa|R",
 2025:"Parisienne|Gims & La Mano 1.9|H;Soleil bleu|Bleu Soleil & Luiza|P;Mood|Keblack|S;Cartier Santos|SDM|H;KYKY2BONDY|Hamza|H;Melodrama|Disiz & Theodora|H;Mon bébé|Rnboi|S;Maman|Louane|P;Un monde à l'autre|Werenoi & Gims|H;Ninao|Gims|S"
 };
 /* Refrains choisis à la main : "Titre|Artiste": "idYouTube@seconde_de_début".
    Ces titres sont lus depuis YouTube à partir de cette seconde ;
-   les autres utilisent l'extrait de 30 s du catalogue Apple Music. */
+   les autres utilisent l'extrait de 30 s du catalogue Deezer. */
 const CHORUS={
 };
 const CLIP=30,REVEAL=12; /* durée d'écoute libre / durée par titre en mode un par un */
@@ -270,28 +267,40 @@ function sleeve(s){const h=hash(s.t+s.a),hue=HUES[h%HUES.length],h2=(hue+150)%36
 const songsFor=y=>DATA[y].map((s,i)=>({...s,i})).filter(s=>S.filter==="all"||URB.includes(s.g));
 const pickKey=s=>s.t+"|"+s.a;
 
-/* ---- catalogue Apple Music (pochette + extrait), JSONP, cache local ---- */
-const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\(.*?\)/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
-const CK="sus-cache-v1";let CACHE={};try{CACHE=JSON.parse(localStorage.getItem(CK)||"{}")}catch(e){}
+/* ---- catalogue Deezer (pochette + extrait de 30 s), JSONP, cache local ---- */
+/* Titres dont la recherche automatique tombe à côté : id Deezer imposé */
+const DZFIX={"Le Banana Split|Lio":2417394,"Viens boire un p'tit coup à la maison|Licence IV":263290,"À nos actes manqués|Fredericks Goldman Jones":730170052,"Né en 17 à Leidenstadt|Fredericks Goldman Jones":730170002,"Rouge|Fredericks Goldman Jones":730284652,"Suzette|Dany Brillant":701967,"Laissez passer les rêves|Michel Berger & France Gall":46279321,"Sensualité|Axelle Red":811201692,"Elle te rend dingue|Nuttea":3320764,"Partir un jour|2Be3":3099806,"Belle|Garou, Daniel Lavoie & Patrick Fiori":72317802,"Châtelet Les Halles|Florent Pagny":922716,"Les Rois du monde|Roméo et Juliette":5104476,"Sous le vent|Garou & Céline Dion":4037098481,"Laisse parler les gens|Jocelyne Labylle, Cheela & Passi":65004123,"Lettre du front|Kenza Farah & Sefyu":127200387,"Sort le cross volé|Jul":75867421,"Ceux qu'on était|Pierre Garnier":2642921822,"Solitaire|Werenoi":1850878587,"Ciel|Gims":3045169941,"I love you|Dadju":2570360062,"Kongolese sous BBL|Theodora":3005445881,"Ensemble|Aliocha Schneider & Charlotte Cardin":3045228051,"Un monde à l'autre|Werenoi & Gims":3538842341,"T'as l'look coco|Laroche Valmont":1056341702,"Le Cœur grenadine|Laurent Voulzy":2484744};
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").replace(/\(.*?\)/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+const CK="sus-dz-v1";let CACHE={};try{CACHE=JSON.parse(localStorage.getItem(CK)||"{}")}catch(e){}
 const saveCache=()=>{try{localStorage.setItem(CK,JSON.stringify(CACHE))}catch(e){}};
+const PREV={}; /* liens d'extraits (ils expirent) : gardés en mémoire 15 min */
 let jn=0;const queue=[],pending={};let busy=0;
-function jsonp(url){return new Promise(res=>{const cb="__it"+(++jn),sc=document.createElement("script");
+function jsonp(url){return new Promise(res=>{const cb="__dz"+(++jn),sc=document.createElement("script");
   const done=d=>{delete window[cb];sc.remove();res(d)};const to=setTimeout(()=>done(null),8000);
-  window[cb]=d=>{clearTimeout(to);done(d)};sc.src=url+"&callback="+cb;sc.onerror=()=>{clearTimeout(to);done(null)};document.head.appendChild(sc)})}
-function pump(){while(busy<3&&queue.length){const [s,r]=queue.shift();busy++;fetchSong(s).then(v=>{busy--;r(v);pump()})}}
-function lookup(s){const k=pickKey(s);if(k in CACHE)return Promise.resolve(CACHE[k]);
-  if(!pending[k])pending[k]=new Promise(r=>{queue.push([s,r]);pump()});return pending[k]}
+  window[cb]=d=>{clearTimeout(to);done(d)};sc.src=url+(url.includes("?")?"&":"?")+"output=jsonp&callback="+cb;sc.onerror=()=>{clearTimeout(to);done(null)};document.head.appendChild(sc)})}
+function pump(){while(busy<4&&queue.length){const [s,r]=queue.shift();busy++;fetchSong(s).then(v=>{busy--;r(v);setTimeout(pump,120)})}}
+function lookup(s){const k=pickKey(s);if(CACHE[k])return Promise.resolve(CACHE[k]);
+  if(!pending[k])pending[k]=new Promise(r=>{queue.push([s,r]);pump()}).then(v=>{delete pending[k];return v});return pending[k]}
 async function fetchSong(s){
-  const mainArtist=s.a.split(/,|&| et |\(/)[0].trim(),title=s.t.replace(/\(.*?\)/g,"").trim();
-  const d=await jsonp("https://itunes.apple.com/search?country=FR&media=music&entity=song&limit=15&term="+encodeURIComponent(title+" "+mainArtist));
+  const k=pickKey(s);
+  if(DZFIX[k]){const d=await jsonp("https://api.deezer.com/track/"+DZFIX[k]);if(!d||!d.id)return null;
+    if(d.preview)PREV[k]={u:d.preview,t:Date.now()};return CACHE[k]={id:d.id,art:d.album&&d.album.cover_big||""},saveCache(),CACHE[k]}
+  const art=s.a.split(/,|&| et |\(/)[0].trim(),tt=s.t.replace(/\(.*?\)/g,"").trim();
+  let d=await jsonp("https://api.deezer.com/search?q="+encodeURIComponent(`artist:"${art}" track:"${tt}"`));let list=(d&&d.data)||[];
+  if(!list.length){d=await jsonp("https://api.deezer.com/search?q="+encodeURIComponent(tt+" "+art));list=(d&&d.data)||[]}
   if(!d)return null;
-  const na=norm(mainArtist),nt=norm(title);let best=null,bs=-1;
-  for(const r of d.results||[]){let sc=0;const ra=norm(r.artistName||""),rt=norm(r.trackName||"");
-    if(ra.includes(na)||na.includes(ra))sc+=3;if(rt===nt)sc+=3;else if(rt.startsWith(nt)||nt.startsWith(rt))sc+=2;else if(rt.includes(nt))sc+=1;
-    if(/live|remix|version|karaok|instrumental/i.test(r.trackName||"")&&!/live|remix|version/i.test(s.t))sc-=1;
-    if(r.previewUrl)sc+=.5;if(sc>bs){bs=sc;best=r}}
-  const v=best&&bs>=4?{art:(best.artworkUrl100||"").replace("100x100bb","600x600bb"),prev:best.previewUrl||""}:{art:"",prev:""};
-  CACHE[pickKey(s)]=v;saveCache();return v}
+  const na=norm(art),nt=norm(tt);let best=null,bs=-9;
+  for(const r of list.slice(0,25)){let sc=0;const ra=norm(r.artist.name),rt=norm(r.title);
+    if(ra===na)sc+=4;else if(ra.includes(na)||na.includes(ra))sc+=3;
+    if(rt===nt)sc+=4;else if(rt.startsWith(nt)||nt.startsWith(rt))sc+=2;else if(rt.includes(nt)||nt.includes(rt))sc+=1;
+    if(/live|remix|karaok|instrumental|acoustique|symphonique/i.test(r.title+" "+(r.title_version||""))&&!/live|remix/i.test(s.t))sc-=2;
+    if(r.preview)sc+=.5;sc+=Math.min(1,(r.rank||0)/800000);if(sc>bs){bs=sc;best=r}}
+  if(!best||bs<5)return CACHE[k]={id:0,art:""},saveCache(),CACHE[k];
+  if(best.preview)PREV[k]={u:best.preview,t:Date.now()};
+  CACHE[k]={id:best.id,art:best.album&&best.album.cover_big||""};saveCache();return CACHE[k]}
+async function previewOf(s){const k=pickKey(s),p=PREV[k];if(p&&Date.now()-p.t<9e5)return p.u;
+  const v=await lookup(s);if(!v||!v.id)return "";const d=await jsonp("https://api.deezer.com/track/"+v.id);
+  if(d&&d.preview){PREV[k]={u:d.preview,t:Date.now()};return d.preview}return ""}
 const artOf=s=>{const y=CHORUS[pickKey(s)];if(y)return `https://i.ytimg.com/vi/${y.split("@")[0]}/hqdefault.jpg`;const c=CACHE[pickKey(s)];return c&&c.art||""};
 
 /* ---- lecteur ---- */
@@ -310,9 +319,9 @@ async function play(el,s,limit,onDone){
     f.src=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?start=${t0}&end=${t0+limit}&autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1`;
     el.appendChild(f);const t=Date.now(),me=cur;
     ytTimer=setInterval(()=>{if(cur!==me)return;const p=(Date.now()-t)/1000/limit;el.querySelector(".pbar i").style.width=Math.min(100,p*100)+"%";if(p>=1)finish()},250);return true}
-  const me=cur,v=await lookup(s);if(cur!==me)return true;
-  if(!v||!v.prev){el.classList.add("nosound");stop();return "nosound"}
-  audio.src=v.prev;
+  const me=cur,u=await previewOf(s);if(cur!==me)return true;
+  if(!u){el.classList.add("nosound");stop();return "nosound"}
+  audio.src=u;
   try{await audio.play()}catch(e){if(cur===me)stop();return e&&e.name==="NotAllowedError"?"blocked":"nosound"}
   return true}
 function finish(){const d=cur&&cur.onDone;stop();if(d)d()}
@@ -321,7 +330,7 @@ audio.ontimeupdate=()=>{if(!cur||cur.yt||!audio.duration)return;const lim=Math.m
 audio.onended=()=>{if(cur&&!cur.yt)finish()};
 function toggle(el,s){
   if(cur&&cur.el===el){if(cur.yt){stop();return}if(audio.paused){audio.play().catch(()=>{});setIcon(el,true)}else{audio.pause();setIcon(el,false)}return}
-  play(el,s,CLIP,null).then(r=>{if(r==="blocked")showGate(()=>toggle(el,s))})}
+  play(el,s,CLIP,null)}
 
 /* ---- mode un par un ---- */
 let rv={on:false,i:-1};
@@ -333,13 +342,12 @@ async function step(){if(!rv.on)return;rv.i++;const cards=cardsEl();
   const r=await play(c.querySelector(".cover"),s,REVEAL,()=>{if(rv===me)step()});
   if(rv!==me)return;
   if(r==="nosound")setTimeout(()=>{if(rv===me)step()},1200);
-  if(r==="blocked"){rv.i--;showGate(()=>{if(rv===me)step()})}}
+  if(r==="blocked")endReveal()}
 function endReveal(){rv={on:false,i:-1};stop();$("revealAll").hidden=true;for(const c of cardsEl())c.classList.remove("wait")}
-function showGate(fn){$("gate").classList.add("on");$("gateBtn").onclick=()=>{$("gate").classList.remove("on");fn()}}
 
 /* ---- vues ---- */
 let listNow=[];
-function show(v){endReveal();$("gate").classList.remove("on");
+function show(v){endReveal();
   for(const el of document.querySelectorAll(".view"))el.classList.toggle("on",el.id==="v-"+v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
   if(v==="home")renderHome();if(v==="game")renderGame();if(v==="recap")renderRecap()}
@@ -366,9 +374,9 @@ function renderGame(){
   for(const c of $("grid").querySelectorAll(".cover")){const k=+c.dataset.k,s=list[k];
     c.onclick=()=>{if(rv.on){finish();return}toggle(c,s)};
     c.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();c.click()}};
-    if(!CHORUS[pickKey(s)]&&!(pickKey(s) in CACHE))lookup(s).then(v=>{if(!c.isConnected||!v)return;
-      if(v.art){const im=c.querySelector("img");im.onload=()=>im.classList.add("ok");im.src=v.art}if(!v.prev)c.classList.add("nosound")});
-    else if(CACHE[pickKey(s)]&&!CACHE[pickKey(s)].prev&&!CHORUS[pickKey(s)])c.classList.add("nosound")}
+    if(!CHORUS[pickKey(s)]&&!CACHE[pickKey(s)])lookup(s).then(v=>{if(!c.isConnected||!v)return;
+      if(v.art){const im=c.querySelector("img");im.onload=()=>im.classList.add("ok");im.src=v.art}if(!v.id)c.classList.add("nosound")});
+    else if(CACHE[pickKey(s)]&&!CACHE[pickKey(s)].id&&!CHORUS[pickKey(s)])c.classList.add("nosound")}
   if(!S.fast&&list.length)startReveal();
   if(idx<YEARS.length-1)setTimeout(()=>songsFor(YEARS[idx+1]).forEach(lookup),3000)}
 function keep(s){endReveal();S.picks[S.year]=pickKey(s);save();
