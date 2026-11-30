@@ -67,11 +67,11 @@ select{min-height:40px;font-size:16px;padding:6px 12px;border-radius:12px;border
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}
 .cover img.ok{opacity:1}
 .cover iframe{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:3}
-.play{position:absolute;right:6px;bottom:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;z-index:2;pointer-events:none}
+.play{position:absolute;right:6px;bottom:8px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;z-index:4;pointer-events:none}
 .play svg{width:15px;height:15px;fill:currentColor}
 .cover.playing{box-shadow:inset 0 0 0 3px var(--red)}
 .cover.playing .play{background:var(--red)}
-.pbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.35);z-index:2}
+.pbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.35);z-index:3}
 .pbar i{display:block;height:100%;width:0;background:var(--red)}
 .src{position:absolute;left:6px;top:6px;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:4px;z-index:2}
 .cover.nosound .play{opacity:.3}
@@ -83,6 +83,14 @@ select{min-height:40px;font-size:16px;padding:6px 12px;border-radius:12px;border
 .card .g{font-size:11px;color:var(--mute)}
 .keep{flex:none;min-height:34px;border-radius:999px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:4px 10px}
 .card.kept .keep{background:var(--red);border-color:var(--red);color:#fff}
+.res{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(to top,rgba(0,0,0,.78),rgba(0,0,0,.15) 60%);animation:fade .4s}
+.res b{font:clamp(22px,4.5vh,44px)/1 Anton,Impact,sans-serif;color:#fff;padding:0 8px 6px}
+.res i{display:block;height:6px;background:var(--red);width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.res .top{position:absolute;top:6px;left:6px;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px}
+.cover.playing .res{background:linear-gradient(to top,rgba(0,0,0,.6),transparent 60%)}
+@keyframes fade{from{opacity:0}}
+.est{font-size:12px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
+#skip.go{background:var(--red);border-color:var(--red);color:#fff}
 /* récap */
 #v-recap{flex-direction:column;padding:clamp(10px,2vh,24px) max(3vw,12px)}
 h2{font:clamp(30px,5vh,52px)/1.05 Anton,Impact,sans-serif;margin:0}
@@ -151,6 +159,7 @@ h2{font:clamp(30px,5vh,52px)/1.05 Anton,Impact,sans-serif;margin:0}
 <section class="view" id="v-game">
   <div class="gamehead">
     <h2 class="year" id="gYear" aria-live="polite">1970</h2>
+    <span class="est" id="est" hidden title="En attendant les vrais votes, les pourcentages sont estimés à partir de la popularité de chaque titre sur Deezer.">Votes estimés</span>
     <div class="prog"><span id="gProg">Année 1 sur 56</span><div class="bar"><i id="gBar" style="width:0"></i></div></div>
     <div class="row">
       <button class="btn sm" id="prev" title="Année précédente (←)">←<span class="nav-txt"> Précédente</span></button>
@@ -271,7 +280,7 @@ const pickKey=s=>s.t+"|"+s.a;
 /* Titres dont la recherche automatique tombe à côté : id Deezer imposé */
 const DZFIX={"Le Banana Split|Lio":2417394,"Viens boire un p'tit coup à la maison|Licence IV":263290,"À nos actes manqués|Fredericks Goldman Jones":730170052,"Né en 17 à Leidenstadt|Fredericks Goldman Jones":730170002,"Rouge|Fredericks Goldman Jones":730284652,"Suzette|Dany Brillant":701967,"Laissez passer les rêves|Michel Berger & France Gall":46279321,"Sensualité|Axelle Red":811201692,"Elle te rend dingue|Nuttea":3320764,"Partir un jour|2Be3":3099806,"Belle|Garou, Daniel Lavoie & Patrick Fiori":72317802,"Châtelet Les Halles|Florent Pagny":922716,"Les Rois du monde|Roméo et Juliette":5104476,"Sous le vent|Garou & Céline Dion":4037098481,"Laisse parler les gens|Jocelyne Labylle, Cheela & Passi":65004123,"Lettre du front|Kenza Farah & Sefyu":127200387,"Sort le cross volé|Jul":75867421,"Ceux qu'on était|Pierre Garnier":2642921822,"Solitaire|Werenoi":1850878587,"Ciel|Gims":3045169941,"I love you|Dadju":2570360062,"Kongolese sous BBL|Theodora":3005445881,"Ensemble|Aliocha Schneider & Charlotte Cardin":3045228051,"Un monde à l'autre|Werenoi & Gims":3538842341,"T'as l'look coco|Laroche Valmont":1056341702,"Le Cœur grenadine|Laurent Voulzy":2484744};
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").replace(/\(.*?\)/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
-const CK="sus-dz-v1";let CACHE={};try{CACHE=JSON.parse(localStorage.getItem(CK)||"{}")}catch(e){}
+const CK="sus-dz-v2";let CACHE={};try{CACHE=JSON.parse(localStorage.getItem(CK)||"{}")}catch(e){}
 const saveCache=()=>{try{localStorage.setItem(CK,JSON.stringify(CACHE))}catch(e){}};
 const PREV={}; /* liens d'extraits (ils expirent) : gardés en mémoire 15 min */
 let jn=0;const queue=[],pending={};let busy=0;
@@ -284,7 +293,7 @@ function lookup(s){const k=pickKey(s);if(CACHE[k])return Promise.resolve(CACHE[k
 async function fetchSong(s){
   const k=pickKey(s);
   if(DZFIX[k]){const d=await jsonp("https://api.deezer.com/track/"+DZFIX[k]);if(!d||!d.id)return null;
-    if(d.preview)PREV[k]={u:d.preview,t:Date.now()};return CACHE[k]={id:d.id,art:d.album&&d.album.cover_big||""},saveCache(),CACHE[k]}
+    if(d.preview)PREV[k]={u:d.preview,t:Date.now()};return CACHE[k]={id:d.id,art:d.album&&d.album.cover_big||"",rank:d.rank||0},saveCache(),CACHE[k]}
   const art=s.a.split(/,|&| et |\(/)[0].trim(),tt=s.t.replace(/\(.*?\)/g,"").trim();
   let d=await jsonp("https://api.deezer.com/search?q="+encodeURIComponent(`artist:"${art}" track:"${tt}"`));let list=(d&&d.data)||[];
   if(!list.length){d=await jsonp("https://api.deezer.com/search?q="+encodeURIComponent(tt+" "+art));list=(d&&d.data)||[]}
@@ -295,9 +304,9 @@ async function fetchSong(s){
     if(rt===nt)sc+=4;else if(rt.startsWith(nt)||nt.startsWith(rt))sc+=2;else if(rt.includes(nt)||nt.includes(rt))sc+=1;
     if(/live|remix|karaok|instrumental|acoustique|symphonique/i.test(r.title+" "+(r.title_version||""))&&!/live|remix/i.test(s.t))sc-=2;
     if(r.preview)sc+=.5;sc+=Math.min(1,(r.rank||0)/800000);if(sc>bs){bs=sc;best=r}}
-  if(!best||bs<5)return CACHE[k]={id:0,art:""},saveCache(),CACHE[k];
+  if(!best||bs<5)return CACHE[k]={id:0,art:"",rank:0},saveCache(),CACHE[k];
   if(best.preview)PREV[k]={u:best.preview,t:Date.now()};
-  CACHE[k]={id:best.id,art:best.album&&best.album.cover_big||""};saveCache();return CACHE[k]}
+  CACHE[k]={id:best.id,art:best.album&&best.album.cover_big||"",rank:best.rank||0};saveCache();return CACHE[k]}
 async function previewOf(s){const k=pickKey(s),p=PREV[k];if(p&&Date.now()-p.t<9e5)return p.u;
   const v=await lookup(s);if(!v||!v.id)return "";const d=await jsonp("https://api.deezer.com/track/"+v.id);
   if(d&&d.preview){PREV[k]={u:d.preview,t:Date.now()};return d.preview}return ""}
@@ -377,11 +386,31 @@ function renderGame(){
     if(!CHORUS[pickKey(s)]&&!CACHE[pickKey(s)])lookup(s).then(v=>{if(!c.isConnected||!v)return;
       if(v.art){const im=c.querySelector("img");im.onload=()=>im.classList.add("ok");im.src=v.art}if(!v.id)c.classList.add("nosound")});
     else if(CACHE[pickKey(s)]&&!CACHE[pickKey(s)].id&&!CHORUS[pickKey(s)])c.classList.add("nosound")}
-  if(!S.fast&&list.length)startReveal();
+  $("est").hidden=true;$("skip").classList.remove("go");$("skip").innerHTML='Passer<span class="nav-txt"> l\'année</span> →';
+  if(kept)showResults(false);else if(!S.fast&&list.length)startReveal();
   if(idx<YEARS.length-1)setTimeout(()=>songsFor(YEARS[idx+1]).forEach(lookup),3000)}
 function keep(s){endReveal();S.picks[S.year]=pickKey(s);save();
-  const card=cardsEl()[listNow.indexOf(s)];if(card){card.classList.add("kept");card.querySelector(".keep").textContent="Gardé ✓"}
-  setTimeout(next,S.fast?200:600)}
+  cardsEl().forEach((c,i)=>{const on=listNow[i]===s;c.classList.toggle("kept",on);const b=c.querySelector(".keep");b.textContent=on?"Gardé ✓":"Garder";b.setAttribute("aria-pressed",on)});
+  $("gProg").textContent=`Année ${YEARS.indexOf(S.year)+1} sur ${YEARS.length} · ${Object.keys(S.picks).length} gardés`;
+  showResults(true)}
+/* ---- votes : estimation tant qu'il n'y a pas de vrais votes ----
+   Chaque titre reçoit un poids selon sa popularité Deezer (rank), avec un léger aléa fixe,
+   puis le choix du joueur compte comme une voix sur un panel simulé de 1000 votants. */
+async function shares(list,y){
+  const vs=await Promise.all(list.map(lookup));
+  const w=list.map((s,i)=>{const r=(vs[i]&&vs[i].rank)||150000;const j=.85+(hash(s.t+s.a+"v")%300)/1000;return Math.pow(r/1e5,2.2)*j});
+  const tot=w.reduce((a,b)=>a+b,0)||1,N=1000,votes=w.map(x=>x/tot*N);
+  const mine=listNow.findIndex(s=>pickKey(s)===S.picks[y]);if(mine>=0)votes[mine]+=1;
+  const sum=votes.reduce((a,b)=>a+b,0),raw=votes.map(v=>v/sum*100),fl=raw.map(Math.floor);let left=100-fl.reduce((a,b)=>a+b,0);
+  raw.map((v,i)=>[v-fl[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([_,i])=>{if(left>0){fl[i]++;left--}});return fl}
+async function showResults(autoplay){
+  const y=S.year,list=listNow,pc=await shares(list,y);if(S.year!==y||listNow!==list)return;
+  const top=pc.indexOf(Math.max(...pc));$("est").hidden=false;
+  $("skip").classList.add("go");$("skip").innerHTML=YEARS.indexOf(y)<YEARS.length-1?'Année suivante →':'Voir ma bande-son →';
+  cardsEl().forEach((c,i)=>{c.classList.remove("wait");const cv=c.querySelector(".cover");cv.querySelector(".res")?.remove();
+    const r=document.createElement("span");r.className="res";r.innerHTML=`${i===top?'<span class="top">N°1 des votes</span>':""}<b>${pc[i]} %</b><i></i>`;
+    cv.appendChild(r);requestAnimationFrame(()=>requestAnimationFrame(()=>{r.querySelector("i").style.width=pc[i]+"%"}))});
+  if(autoplay){const c=cardsEl()[top];if(c)play(c.querySelector(".cover"),list[top],CLIP,null)}}
 function next(){const i=YEARS.indexOf(S.year);if(i<YEARS.length-1){S.year=YEARS[i+1];save();endReveal();renderGame()}else show("recap")}
 function prev(){const i=YEARS.indexOf(S.year);if(i>0){S.year=YEARS[i-1];save();endReveal();renderGame()}}
 function renderRecap(){
@@ -416,7 +445,7 @@ document.addEventListener("keydown",e=>{
   if(!$("v-game").classList.contains("on")||e.target.closest("select,input"))return;
   if(e.key===" "&&!e.target.closest("button")){e.preventDefault();if(rv.on){finish();return}
     if(cur&&!cur.yt){if(audio.paused){audio.play().catch(()=>{});setIcon(cur.el,true)}else{audio.pause();setIcon(cur.el,false)}}else if(cur)stop();return}
-  if(e.key==="ArrowRight")next();else if(e.key==="ArrowLeft")prev();
+  if(e.key==="ArrowRight"||(e.key==="Enter"&&$("skip").classList.contains("go")&&!e.target.closest(".cover,button")))next();else if(e.key==="ArrowLeft")prev();
   else if(/^[0-9]$/.test(e.key)){const k=e.key==="0"?9:+e.key-1;if(listNow[k]&&!(cardsEl()[k]||{}).classList?.contains("wait"))keep(listNow[k])}});
 const start=location.hash.slice(1);
 show(["home","game","recap"].includes(start)?start:"home");
