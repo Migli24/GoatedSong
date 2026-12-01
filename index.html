@@ -269,7 +269,7 @@ const MODES={
  lat:{name:"Latino",flags:["es","mx"],raw:()=>window.RAW_LAT,urb:()=>window.RAW_LAT_URB,lede:"De 1970 à 2025, dix tubes en espagnol par an, d'Espagne et d'Amérique latine : salsa, ballade, rock en español, bachata, reggaeton. Tu écoutes, tu n'en gardes qu'un."},
  mix:{name:"Global",flags:["globe"],raw:null,lede:"Toutes les cultures mélangées : chaque année, les plus gros tubes anglophones (7 sur 10) face aux meilleurs titres francophones et latinos. Tu n'en gardes qu'un."}};
 let DATA={},YEARS=[];
-const parse=raw=>{const d={};for(const y in raw)d[y]=raw[y].split(";").map(x=>{const[t,a,g,id]=x.split("|");return id?{t,a,g,id:+id}:{t,a,g}});return d}; /* 4e champ optionnel : id Deezer du titre */
+const parse=raw=>{const d={};for(const y in raw)d[y]=raw[y].split(";").map(x=>{const[t,a,g,id,o]=x.split("|");const v={t,a,g};if(id)v.id=+id;if(o)v.o=+o;return v});return d}; /* 4e champ : id Deezer ; 5e : seconde de départ du meilleur passage dans l'extrait */
 function buildData(){const m=S.mode,src=k=>S.filter==="all"?MODES[k].raw():MODES[k].urb();
   /* Les listes sont triées par popularité (rang Deezer) : Global prend la tête de chaque liste */
   if(m!=="mix")DATA=parse(src(m)||{});
@@ -320,7 +320,7 @@ const pickKey=s=>s.t+"|"+s.a;
 /* Titres dont la recherche automatique tombe à côté : id Deezer imposé */
 const DZFIX={"Femme like U|K-Maro":613093802,"Le Banana Split|Lio":2417394,"Viens boire un p'tit coup à la maison|Licence IV":263290,"À nos actes manqués|Fredericks Goldman Jones":730170052,"Né en 17 à Leidenstadt|Fredericks Goldman Jones":730170002,"Rouge|Fredericks Goldman Jones":730284652,"Suzette|Dany Brillant":701967,"Laissez passer les rêves|Michel Berger & France Gall":46279321,"Sensualité|Axelle Red":811201692,"Elle te rend dingue|Nuttea":3320764,"Partir un jour|2Be3":3099806,"Belle|Garou, Daniel Lavoie & Patrick Fiori":72317802,"Châtelet Les Halles|Florent Pagny":922716,"Les Rois du monde|Roméo et Juliette":5104476,"Sous le vent|Garou & Céline Dion":4037098481,"Laisse parler les gens|Jocelyne Labylle, Cheela & Passi":65004123,"Lettre du front|Kenza Farah & Sefyu":127200387,"Sort le cross volé|Jul":75867421,"Ceux qu'on était|Pierre Garnier":2642921822,"Solitaire|Werenoi":1850878587,"Ciel|Gims":3045169941,"I love you|Dadju":2570360062,"Kongolese sous BBL|Theodora":3005445881,"Ensemble|Aliocha Schneider & Charlotte Cardin":3045228051,"Un monde à l'autre|Werenoi & Gims":3538842341,"T'as l'look coco|Laroche Valmont":1056341702,"Le Cœur grenadine|Laurent Voulzy":2484744};
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").replace(/\(.*?\)/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
-const CK="sus-dz-v3";let CACHE={};try{CACHE=JSON.parse(localStorage.getItem(CK)||"{}")}catch(e){}
+const CK="sus-dz-v4";let CACHE={};try{CACHE=JSON.parse(localStorage.getItem(CK)||"{}")}catch(e){}
 const saveCache=()=>{try{localStorage.setItem(CK,JSON.stringify(CACHE))}catch(e){}};
 const PREV={}; /* liens d'extraits (ils expirent) : gardés en mémoire 15 min */
 let jn=0;const queue=[],pending={};let busy=0;
@@ -332,7 +332,7 @@ function lookup(s){const k=pickKey(s);if(CACHE[k])return Promise.resolve(CACHE[k
   if(!pending[k])pending[k]=new Promise(r=>{queue.push([s,r]);pump()}).then(v=>{delete pending[k];return v});return pending[k]}
 async function fetchSong(s){
   const k=pickKey(s);
-  const fid=DZFIX[k]||s.id;
+  const fid=s.id||DZFIX[k];
   if(fid){const d=await jsonp("https://api.deezer.com/track/"+fid);if(!d||!d.id)return null;
     if(d.preview)PREV[k]={u:d.preview,t:Date.now()};return CACHE[k]={id:d.id,art:d.album&&d.album.cover_big||"",rank:d.rank||0},saveCache(),CACHE[k]}
   const art=s.a.split(/,|&| et |\(/)[0].trim(),tt=s.t.replace(/\(.*?\)/g,"").trim();
@@ -373,12 +373,12 @@ async function play(el,s,limit,onDone){
     ytTimer=setInterval(()=>{if(cur!==me)return;const p=(Date.now()-t)/1000/limit;el.querySelector(".pbar i").style.width=Math.min(100,p*100)+"%";if(p>=1)finish()},250);return true}
   const me=cur,u=await previewOf(s);if(cur!==me)return true;
   if(!u){el.classList.add("nosound");stop();return "nosound"}
-  audio.src=u;
+  cur.o=s.o||0;audio.src=s.o?u+"#t="+s.o:u; /* démarre directement sur le passage repéré (refrain) */
   try{await audio.play()}catch(e){if(cur===me)stop();return e&&e.name==="NotAllowedError"?"blocked":"nosound"}
   return true}
 function finish(){const d=cur&&cur.onDone;stop();if(d)d()}
-audio.ontimeupdate=()=>{if(!cur||cur.yt||!audio.duration)return;const lim=Math.min(cur.limit,audio.duration);
-  cur.el.querySelector(".pbar i").style.width=Math.min(100,audio.currentTime/lim*100)+"%";if(audio.currentTime>=lim)finish()};
+audio.ontimeupdate=()=>{if(!cur||cur.yt||!audio.duration)return;const o=cur.o||0,lim=Math.min(cur.limit,audio.duration-o),t=audio.currentTime-o;
+  cur.el.querySelector(".pbar i").style.width=Math.max(0,Math.min(100,t/lim*100))+"%";if(t>=lim)finish()};
 audio.onended=()=>{if(cur&&!cur.yt)finish()};
 function toggle(el,s){
   if(cur&&cur.el===el){if(cur.yt){stop();return}if(audio.paused){audio.play().catch(()=>{});setIcon(el,true)}else{audio.pause();setIcon(el,false)}return}
