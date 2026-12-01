@@ -141,6 +141,27 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .kbd{min-width:110px;min-height:36px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;font-size:14px;padding:4px 10px}
 .kbd.wait{border-color:var(--red);color:var(--red)}
 .dlg footer{display:flex;justify-content:space-between;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+/* défi du jour */
+.daily{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-align:left;padding:10px 14px;border-radius:14px;border:1.5px solid var(--red);background:linear-gradient(90deg,color-mix(in srgb,var(--red) 14%,var(--panel)),var(--panel));width:100%}
+.daily .cal{grid-row:span 2;font:30px/1 Anton,Impact,sans-serif;color:var(--red-ink)}
+.daily small{font-size:12px;font-weight:700;color:var(--red-ink);text-transform:uppercase;letter-spacing:.5px}
+.daily b{font-size:16px;line-height:1.25;grid-column:2}
+.daily .go{grid-row:1/span 2;grid-column:3;font-weight:700;font-size:14px;white-space:nowrap}
+.year.theme{font-size:clamp(24px,4.6vh,48px);line-height:1;max-width:min(60vw,820px)}
+.year.theme small{display:block;font:700 12px/1.4 "DM Sans",sans-serif;color:var(--red-ink);text-transform:uppercase;letter-spacing:.5px}
+/* profil */
+.prof{border-radius:12px;padding:14px;margin-bottom:14px;background:var(--bg);border:1.5px solid var(--line)}
+.prof small{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.5px}
+.prof h3{font:clamp(28px,4.4vh,40px)/1 Anton,Impact,sans-serif;color:var(--red-ink);margin:4px 0 6px}
+.prof p{margin:0 0 10px;font-size:14px;color:var(--mute)}
+/* formulaires */
+.dlg textarea,.dlg input[type=text],.dlg select{width:100%;font:inherit;font-size:15px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.dlg textarea{min-height:70px;resize:vertical}
+.fld{display:grid;gap:4px;margin:10px 0}.fld>span{font-weight:700;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:4px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#fMsgOut{font-size:14px;font-weight:600}
 @media(max-width:760px){
   .hero{grid-template-columns:minmax(0,1fr)}.fan{display:none}
   .recap{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.side{max-height:none}
@@ -180,6 +201,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
           <div class="opt"><label for="startYear">Commencer en</label><select id="startYear"></select></div>
           <div class="opt"><label>&nbsp;</label><button class="toggle" id="fastHome" aria-pressed="false"><i></i>Mode rapide</button></div>
         </div>
+        <button class="daily" id="daily"><span class="cal" id="dailyDay"></span><small>Défi du jour</small><b id="dailyName"></b><span class="go" id="dailyGo">Jouer →</span></button>
         <div class="row">
           <button class="btn main" id="newGame">Nouvelle partie</button>
           <button class="btn" id="resume">Reprendre</button>
@@ -199,6 +221,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
       <button class="btn sm" id="prev" title="Année précédente (←)">←<span class="nav-txt"> Précédente</span></button>
       <button class="btn sm" id="skip" title="Passer cette année (→)">Passer<span class="nav-txt"> l'année</span> →</button>
       <button class="btn sm" id="yearsBtn" title="Voir toutes les années">Années</button>
+      <button class="btn sm" id="fbBtn" title="Signaler un extrait ou proposer un son qui manque">Signaler</button>
       <button class="toggle" id="fast" aria-pressed="false" title="Mode rapide : les 10 titres s'affichent d'un coup, tu écoutes ceux que tu veux">
         <i></i>Rapide</button>
     </div>
@@ -212,10 +235,12 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div class="recap">
     <div id="rList"></div>
     <aside class="side">
+      <div class="prof" id="rProf"></div>
       <h4 style="margin:0 0 6px">Mes genres</h4>
       <div id="rGenres"></div>
       <div class="row" style="margin-top:12px">
-        <button class="btn main sm" id="copy">Copier ma liste</button>
+        <button class="btn main sm" id="shareImg">Partager mon récap</button>
+        <button class="btn sm" id="copy">Copier ma liste</button>
         <button class="btn sm" id="reset">Tout effacer</button>
       </div>
       <p class="note" id="copyMsg" aria-live="polite"></p>
@@ -227,6 +252,24 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <dialog id="ydlg"><div class="dlg">
   <header><h3>Choisir une année</h3><button class="btn sm" id="ydlgClose">Fermer</button></header>
   <div class="body" id="ygrid"></div>
+</div></dialog>
+<dialog id="fdlg"><div class="dlg">
+  <header><h3>Un souci ? Une idée ?</h3><button class="btn sm" id="fdlgClose">Fermer</button></header>
+  <div class="body">
+    <div class="chips" id="fTabs" style="margin-top:10px"><button data-t="report" aria-pressed="true">Signaler un titre</button><button data-t="banger" aria-pressed="false">Il manque un banger</button></div>
+    <div id="fReport">
+      <label class="fld"><span>Quel titre ?</span><select id="fSong"></select></label>
+      <div class="fld"><span>Le problème</span><div class="chips" id="fReason"></div></div>
+      <label class="fld"><span>Précision (facultatif)</span><textarea id="fMsg" maxlength="500" placeholder="Ex. : le refrain arrive trop tard, c'est une version live…"></textarea></label>
+    </div>
+    <div id="fBanger" hidden>
+      <label class="fld"><span>Titre</span><input type="text" id="bTitle" maxlength="120" autocomplete="off"></label>
+      <label class="fld"><span>Artiste</span><input type="text" id="bArtist" maxlength="120" autocomplete="off"></label>
+      <label class="fld"><span>Année de sortie</span><select id="bYear"></select></label>
+      <label class="fld"><span>Pourquoi il mérite sa place (facultatif)</span><textarea id="bMsg" maxlength="500"></textarea></label>
+    </div>
+  </div>
+  <footer><span id="fMsgOut" aria-live="polite"></span><button class="btn main sm" id="fSend">Envoyer</button></footer>
 </div></dialog>
 <dialog id="dlg"><div class="dlg">
   <header><h3>Réglages</h3><button class="btn sm" id="dlgClose">Fermer</button></header>
@@ -267,10 +310,12 @@ const MODES={
  fr:{name:"Francophone",flags:["fr","be"],raw:()=>window.RAW_FR,urb:()=>window.RAW_FR_URB,lede:"De 1970 à 2025, dix tubes francophones par an, de la chanson au rap en passant par le disco, le rock et le zouk. Tu écoutes, tu n'en gardes qu'un. À la fin, tu as ta bande-son."},
  en:{name:"Anglophone",flags:["uk","us"],raw:()=>window.RAW_EN,urb:()=>window.RAW_EN_URB,lede:"De 1970 à 2025, dix tubes américains et britanniques par an, du rock au rap en passant par la soul, le disco et la pop. Tu écoutes, tu n'en gardes qu'un."},
  lat:{name:"Latino",flags:["es","mx"],raw:()=>window.RAW_LAT,urb:()=>window.RAW_LAT_URB,lede:"De 1970 à 2025, dix tubes en espagnol par an, d'Espagne et d'Amérique latine : salsa, ballade, rock en español, bachata, reggaeton. Tu écoutes, tu n'en gardes qu'un."},
+ day:{name:"Défi du jour",flags:[],raw:null,lede:""},
  mix:{name:"Global",flags:["globe"],raw:null,lede:"Toutes les cultures mélangées : chaque année, les plus gros tubes anglophones (7 sur 10) face aux meilleurs titres francophones et latinos. Tu n'en gardes qu'un."}};
 let DATA={},YEARS=[];
-const parse=raw=>{const d={};for(const y in raw)d[y]=raw[y].split(";").map(x=>{const[t,a,g,id,o]=x.split("|");const v={t,a,g};if(id)v.id=+id;if(o)v.o=+o;return v});return d}; /* 4e champ : id Deezer ; 5e : seconde de départ du meilleur passage dans l'extrait */
+const parse=raw=>{const d={};for(const y in raw)d[y]=raw[y].split(";").map((x,p)=>{const[t,a,g,id,o]=x.split("|");const v={t,a,g,p}; /* p : rang de popularité dans l'année (0 = le plus écouté) */if(id)v.id=+id;if(o)v.o=+o;return v});return d}; /* 4e champ : id Deezer ; 5e : seconde de départ du meilleur passage dans l'extrait */
 function buildData(){const m=S.mode,src=k=>S.filter==="all"?MODES[k].raw():MODES[k].urb();
+  if(m==="day"){const d=daily();DATA={[d.key]:d.list};YEARS=[d.key];S.year=d.key;return}
   /* Les listes sont triées par popularité (rang Deezer) : Global prend la tête de chaque liste */
   if(m!=="mix")DATA=parse(src(m)||{});
   else{ /* Global : 7 titres anglophones, 2 francophones, 1 latino par an — les plus populaires */
@@ -285,7 +330,80 @@ function buildData(){const m=S.mode,src=k=>S.filter==="all"?MODES[k].raw():MODES
   YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!YEARS.includes(S.year))S.year=YEARS[0]}
 const urbName=()=>({lat:"Rap / Reggaeton",mix:"Rap / R&B / Reggaeton"}[S.mode]||"Rap / R&B");
-const pk=()=>S.mode+(S.filter==="all"?"":"-urb"); /* choix séparés par mode et par version */
+const pk=()=>S.mode==="day"?"day":S.mode+(S.filter==="all"?"":"-urb");
+/* ---- défi du jour : 10 titres d'un même thème, toutes années confondues ---- */
+const THEMES=[
+ ["disco","Disco & funk",s=>s.g==="D"],
+ ["reggae","Reggae & dancehall",s=>s.g==="G"],
+ ["afro","Afro, zouk & kompa",s=>s.g==="Z"],
+ ["rock70","Rock des années 70",s=>s.g==="R"&&s.y<1980],
+ ["rock8090","Hymnes rock 80-90",s=>s.g==="R"&&s.y>=1980&&s.y<2000],
+ ["rock00","Rock des années 2000 et après",s=>s.g==="R"&&s.y>=2000],
+ ["rapfr90","Rap français des années 90",s=>s.L==="fr"&&s.g==="H"&&s.y<2000],
+ ["rapfr00","Rap français des années 2000",s=>s.L==="fr"&&s.g==="H"&&s.y>=2000&&s.y<2010],
+ ["rapfr10","Rap français des années 2010",s=>s.L==="fr"&&s.g==="H"&&s.y>=2010&&s.y<2020],
+ ["rapfr20","Rap français des années 2020",s=>s.L==="fr"&&s.g==="H"&&s.y>=2020],
+ ["rapus80","Les débuts du hip-hop US",s=>s.L==="en"&&s.g==="H"&&s.y<1992],
+ ["rapus90","Rap US des années 90",s=>s.L==="en"&&s.g==="H"&&s.y>=1990&&s.y<2000],
+ ["rapus00","Rap US des années 2000",s=>s.L==="en"&&s.g==="H"&&s.y>=2000&&s.y<2010],
+ ["rapus10","Rap US des années 2010",s=>s.L==="en"&&s.g==="H"&&s.y>=2010&&s.y<2020],
+ ["rapus20","Rap US des années 2020",s=>s.L==="en"&&s.g==="H"&&s.y>=2020],
+ ["rnb90","R&B des années 90",s=>s.g==="S"&&s.y>=1990&&s.y<2000],
+ ["rnb00","R&B des années 2000",s=>s.g==="S"&&s.y>=2000&&s.y<2010],
+ ["rnbnew","R&B depuis 2010",s=>s.g==="S"&&s.y>=2010],
+ ["soul","Soul & Motown 70-80",s=>s.g==="S"&&s.y<1990],
+ ["electro","Électro & dance",s=>s.g==="E"],
+ ["ballades","Ballades à pleurer",s=>s.g==="B"],
+ ["chanson","Grande chanson française",s=>s.g==="C"],
+ ["var70","Variété française des années 70",s=>s.L==="fr"&&s.g==="V"&&s.y<1980],
+ ["var80","Variété française des années 80",s=>s.L==="fr"&&s.g==="V"&&s.y>=1980&&s.y<1990],
+ ["varnew","Variété française depuis 1990",s=>s.L==="fr"&&s.g==="V"&&s.y>=1990],
+ ["popfr","Pop française",s=>s.L==="fr"&&s.g==="P"],
+ ["pop80","Pop des années 80",s=>s.L==="en"&&s.g==="P"&&s.y>=1980&&s.y<1990],
+ ["pop90","Pop des années 90",s=>s.L==="en"&&s.g==="P"&&s.y>=1990&&s.y<2000],
+ ["pop00","Pop des années 2000",s=>s.L==="en"&&s.g==="P"&&s.y>=2000&&s.y<2010],
+ ["pop10","Pop des années 2010",s=>s.L==="en"&&s.g==="P"&&s.y>=2010&&s.y<2020],
+ ["pop20","Pop des années 2020",s=>s.L==="en"&&s.g==="P"&&s.y>=2020],
+ ["salsa","Salsa & tropical",s=>s.g==="T"],
+ ["reggaeton","Reggaeton",s=>s.g==="U"],
+ ["mexico","Musique mexicaine",s=>s.g==="X"],
+ ["latpop","Pop latino",s=>s.L==="lat"&&s.g==="P"],
+ ["folk","Folk & guitare sèche",s=>s.g==="F"],
+ ["musicals","Comédies musicales",s=>s.g==="M"],
+ ["country","Country",s=>s.g==="K"],
+ ["duosfr","Duos & featurings en français",s=>s.L==="fr"&&/ & | feat/i.test(s.a)],
+ ["duosen","Duos & featurings en anglais",s=>s.L==="en"&&/ & | feat/i.test(s.a)],
+ ["fr70","La France des années 70",s=>s.L==="fr"&&s.y<1980],
+ ["fr80","La France des années 80",s=>s.L==="fr"&&s.y>=1980&&s.y<1990],
+ ["fr90","La France des années 90",s=>s.L==="fr"&&s.y>=1990&&s.y<2000],
+ ["fr00","La France des années 2000",s=>s.L==="fr"&&s.y>=2000&&s.y<2010],
+ ["fr10","La France des années 2010",s=>s.L==="fr"&&s.y>=2010&&s.y<2020],
+ ["en70","Les tubes anglais des années 70",s=>s.L==="en"&&s.y<1980],
+ ["en80","Les tubes anglais des années 80",s=>s.L==="en"&&s.y>=1980&&s.y<1990],
+ ["en90","Les tubes anglais des années 90",s=>s.L==="en"&&s.y>=1990&&s.y<2000],
+ ["en00","Les tubes anglais des années 2000",s=>s.L==="en"&&s.y>=2000&&s.y<2010],
+ ["en10","Les tubes anglais des années 2010",s=>s.L==="en"&&s.y>=2010&&s.y<2020],
+ ["lat70","L'Espagne et l'Amérique latine des années 70-80",s=>s.L==="lat"&&s.y<1990],
+ ["lat90","Les tubes latinos des années 90-2000",s=>s.L==="lat"&&s.y>=1990&&s.y<2010],
+ ["y2k","Les années 2000, toutes langues",s=>s.y>=2000&&s.y<2010],
+ ["recent","Les tubes depuis 2020, toutes langues",s=>s.y>=2020],
+];
+
+let POOL=null;
+function pool(){if(POOL)return POOL;const P={};
+  for(const [L,r] of [["fr",window.RAW_FR],["fr",window.RAW_FR_URB],["en",window.RAW_EN],["en",window.RAW_EN_URB],["lat",window.RAW_LAT],["lat",window.RAW_LAT_URB]])
+    if(r)for(const [y,l] of Object.entries(parse(r)))for(const s of l){const k=s.t+"|"+s.a;if(!P[k])P[k]={...s,y:+y,L}}
+  return POOL=Object.values(P)}
+const today=()=>{const d=new Date();return {key:d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(),n:Math.floor((d-d.getTimezoneOffset()*6e4)/864e5),d}};
+function daily(){const T=today(),all=pool();
+  const ok=THEMES.filter(([id,,f])=>new Set(all.filter(f).map(s=>s.a)).size>=8).sort((a,b)=>hash("th"+a[0])-hash("th"+b[0]));
+  const [id,name,f]=ok[T.n%ok.length];
+  /* tirage du jour : aléa fixe pour tout le monde ce jour-là, en privilégiant les titres connus, un titre par artiste d'abord */
+  const l=all.filter(f).map(s=>({s,r:(hash(T.key+s.t+s.a)%1000)/1000+(s.p||0)*.06})).sort((a,b)=>a.r-b.r).map(o=>o.s);
+  const out=[],seen={};for(const pass of [1,2])for(const s of l){if(out.length>=10)break;if(out.includes(s))continue;if((seen[s.a]||0)<pass){seen[s.a]=(seen[s.a]||0)+1;out.push(s)}}
+  return {key:T.key,id,name,list:out.sort((a,b)=>a.y-b.y||hash(a.t)-hash(b.t)),date:T.d}}
+function enterDay(){if(S.mode!=="day")S.prevMode=S.mode;setMode("day");S.year=YEARS[0];save();show("game")}
+function exitDay(){if(S.mode==="day")setMode(S.prevMode&&S.prevMode!=="day"?S.prevMode:"fr")} /* choix séparés par mode et par version */
 function setMode(m){S.mode=m;S.pm[pk()]=S.pm[pk()]||{};S.picks=S.pm[pk()];buildData();save()}
 /* Refrains choisis à la main : "Titre|Artiste": "idYouTube@seconde_de_début".
    Ces titres sont lus depuis YouTube à partir de cette seconde ;
@@ -307,6 +425,7 @@ const KEY="sauve-un-son-v1";
 let S={mode:"fr",pm:{fr:{}},picks:{},filter:"all",year:1970,fast:false};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){S=Object.assign(S,s);if(!s.pm)S.pm={fr:s.picks||{}}}}catch(e){}
 if(!MODES[S.mode]||(S.mode==="lat"&&!window.RAW_LAT))S.mode="fr";
+if(S.mode==="day"&&location.hash!=="#game")S.mode=S.prevMode&&S.prevMode!=="day"?S.prevMode:"fr";
 const save=()=>{try{const {picks,...o}=S;localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 const HUES=[4,18,32,46,92,150,172,192,212,232,262,288,318,340];
@@ -399,7 +518,7 @@ function endReveal(){rv={on:false,i:-1};stop();for(const c of cardsEl())c.classL
 
 /* ---- vues ---- */
 let listNow=[];
-function show(v){endReveal();
+function show(v){endReveal();if(v!=="game")exitDay();
   for(const el of document.querySelectorAll(".view"))el.classList.toggle("on",el.id==="v-"+v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
   if(v==="home")renderHome();if(v==="game")renderGame();if(v==="recap")renderRecap()}
@@ -409,7 +528,9 @@ function renderHome(){
   $("startYear").innerHTML=YEARS.map(y=>`<option>${y}</option>`).join("");
   document.querySelector('.seg button[data-f="urb"]').textContent=urbName();
   $("lede").textContent=MODES[S.mode].lede+(S.filter==="all"?"":` Version ${urbName()} : 10 titres par an à partir de ${YEARS[0]}.`);
-  $("modes").innerHTML=Object.entries(MODES).map(([k,m])=>{const off=k==="lat"&&!window.RAW_LAT;
+  {const d=daily();$("dailyName").textContent=d.name;$("dailyDay").textContent=d.date.getDate();
+   const done=S.pm.day&&S.pm.day[d.key];$("dailyGo").textContent=done?"Résultats →":"Jouer →"}
+  $("modes").innerHTML=Object.entries(MODES).filter(([k])=>k!=="day").map(([k,m])=>{const off=k==="lat"&&!window.RAW_LAT;
     return `<button class="mode" data-m="${k}" aria-pressed="${S.mode===k}"${off?" disabled":""}><span class="flags">${m.flags.map(f=>FL[f]).join("")}</span>${m.name}${off?"<small>bientôt</small>":""}</button>`}).join("");
   for(const b of $("modes").querySelectorAll(".mode"))b.onclick=()=>{setMode(b.dataset.m);renderHome()};
   const n=Object.keys(S.picks).length;$("resume").disabled=!n;$("resume").textContent=n?`Reprendre (${n} gardés)`:"Reprendre";
@@ -418,13 +539,16 @@ function renderHome(){
     return a?`<img src="${esc(a)}" alt="" style="${st}">`:sleeve(s).replace('class="sleeve"',`class="sleeve" style="${st};--h:${HUES[hash(s.t+s.a)%HUES.length]}"`)}).join("")}
 function renderGame(){
   const y=S.year,list=songsFor(y),idx=YEARS.indexOf(y);listNow=list;
-  $("gYear").textContent=y;$("gProg").textContent=`Année ${idx+1} sur ${YEARS.length} · ${Object.keys(S.picks).length} gardés`;
+  const day=S.mode==="day";$("gYear").classList.toggle("theme",day);
+  if(day){const d=daily();$("gYear").innerHTML=`<small>Défi du jour · ${d.date.toLocaleDateString("fr-FR",{day:"numeric",month:"long"})}</small>${esc(d.name)}`;$("gProg").textContent="10 titres, toutes années confondues · un seul à garder"}
+  else{$("gYear").textContent=y;$("gProg").textContent=`Année ${idx+1} sur ${YEARS.length} · ${Object.keys(S.picks).length} gardés`}
+  $("prev").hidden=$("yearsBtn").hidden=day;
   $("gBar").style.width=(idx/(YEARS.length-1)*100)+"%";$("fast").setAttribute("aria-pressed",S.fast);$("prev").disabled=idx===0;
   const kept=S.picks[y];
   $("grid").innerHTML=list.map((s,k)=>{const on=kept===pickKey(s),yt=CHORUS[pickKey(s)],a=artOf(s);
     return `<article class="card${on?" kept":""}${S.fast?"":" wait"}"><div class="cw"><div class="cover" data-k="${k}" role="button" tabindex="0" aria-label="Écouter ${esc(s.t)}">${sleeve(s)}
       <img alt="" ${a?`src="${esc(a)}" class="ok"`:""}>${yt?'<span class="src">Refrain</span>':""}<span class="play">${ICON_PLAY}</span><span class="pbar"><i></i></span></div></div>
-      <div class="meta"><div><h3 title="${esc(s.t)}">${esc(s.t)}</h3><p title="${esc(s.a)}">${esc(s.a)}</p><span class="g">${esc(G[s.g])}</span></div>
+      <div class="meta"><div><h3 title="${esc(s.t)}">${esc(s.t)}</h3><p title="${esc(s.a)}">${esc(s.a)}${s.y?` · ${s.y}`:""}</p><span class="g">${esc(G[s.g])}</span></div>
       <button class="keep" data-k="${k}" aria-pressed="${on}" title="Garder (touche ${(k+1)%10})">${on?"Ton choix ✓":"Garder"}</button></div></article>`}).join("")
     ||`<p class="empty">Aucun titre de ce filtre pour ${y}.</p>`;
   for(const b of $("grid").querySelectorAll(".keep"))b.onclick=()=>keep(list[+b.dataset.k]);
@@ -434,20 +558,20 @@ function renderGame(){
     if(!CHORUS[pickKey(s)]&&!CACHE[pickKey(s)])lookup(s).then(v=>{if(!c.isConnected||!v)return;
       if(v.art){const im=c.querySelector("img");im.onload=()=>im.classList.add("ok");im.src=v.art}if(!v.id)c.classList.add("nosound")});
     else if(CACHE[pickKey(s)]&&!CACHE[pickKey(s)].id&&!CHORUS[pickKey(s)])c.classList.add("nosound")}
-  $("est").hidden=true;$("skip").classList.remove("go");$("skip").innerHTML='Passer<span class="nav-txt"> l\'année</span> →';
+  $("est").hidden=true;$("skip").classList.remove("go");$("skip").innerHTML=day?"Accueil":'Passer<span class="nav-txt"> l\'année</span> →';
   if(kept)showResults(false);else if(!S.fast&&list.length)startReveal();
   if(idx<YEARS.length-1)setTimeout(()=>songsFor(YEARS[idx+1]).forEach(lookup),3000)}
 function keep(s){endReveal();S.picks[S.year]=pickKey(s);save();
   cardsEl().forEach((c,i)=>{const on=listNow[i]===s;c.classList.toggle("kept",on);const b=c.querySelector(".keep");b.textContent=on?"Ton choix ✓":"Garder";b.setAttribute("aria-pressed",on)});
-  $("gProg").textContent=`Année ${YEARS.indexOf(S.year)+1} sur ${YEARS.length} · ${Object.keys(S.picks).length} gardés`;
+  if(S.mode!=="day")$("gProg").textContent=`Année ${YEARS.indexOf(S.year)+1} sur ${YEARS.length} · ${Object.keys(S.picks).length} gardés`;
   showResults(true)}
 /* ---- votes ----
    Estimation : chaque titre reçoit un poids selon sa popularité Deezer (rank), avec un léger aléa fixe.
    Vrais votes : un vote par navigateur et par année dans Supabase (changer d'avis remplace le vote).
    Affichage : vrais votes + PRIOR votes fictifs répartis selon l'estimation ; l'estimation s'efface quand les votes s'accumulent. */
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16));
-function voter(){const k="sus-voter"+(S.mode==="fr"?"":"-"+S.mode)+(S.filter==="all"?"":"-urb");try{let v=localStorage.getItem(k);if(!v){v=uuid();localStorage.setItem(k,v)}return v}catch(e){return ""}}
-const vkey=k=>(S.mode==="fr"?"":S.mode+"::")+(S.filter==="all"?"":"urb::")+k; /* clé du titre en base, séparée par mode */
+function voter(){const k="sus-voter"+(S.mode==="fr"?"":"-"+S.mode)+(S.filter==="all"||S.mode==="day"?"":"-urb");try{let v=localStorage.getItem(k);if(!v){v=uuid();localStorage.setItem(k,v)}return v}catch(e){return ""}}
+const vkey=k=>S.mode==="day"?"day::"+daily().id+"::"+k:(S.mode==="fr"?"":S.mode+"::")+(S.filter==="all"?"":"urb::")+k; /* clé du titre en base, séparée par mode */
 function sb(fn,body){if(!SB_URL||!SB_KEY)return Promise.resolve(null);
   const h={"Content-Type":"application/json",apikey:SB_KEY};if(!SB_KEY.startsWith("sb_"))h.Authorization="Bearer "+SB_KEY;
   const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),5000);
@@ -470,15 +594,59 @@ async function showResults(autoplay){
   const {pc,n,live}=await shares(list,y);if(S.year!==y||listNow!==list)return;
   const top=pc.indexOf(Math.max(...pc));$("est").hidden=false;
   $("est").textContent=!live||n===0?"Votes estimés":n<50?`${n} vote${n>1?"s":""} + estimation`:`${n} votes`;
-  $("skip").classList.add("go");$("skip").innerHTML=YEARS.indexOf(y)<YEARS.length-1?'Année suivante →':'Voir ma bande-son →';
+  $("skip").classList.add("go");$("skip").innerHTML=S.mode==="day"?"Retour à l'accueil →":YEARS.indexOf(y)<YEARS.length-1?'Année suivante →':'Voir ma bande-son →';
+  if(S.picks[y]){S.ag=S.ag||{};(S.ag[pk()]=S.ag[pk()]||{})[y]=pickKey(list[top])===S.picks[y]?1:0;save()} /* d'accord avec le public ? (pour le profil) */
   cardsEl().forEach((c,i)=>{c.classList.remove("wait");c.classList.toggle("best",i===top);const cv=c.querySelector(".cover");cv.querySelector(".res")?.remove();
     const r=document.createElement("span");r.className="res";r.innerHTML=`${i===top?'<span class="n1">N°1<em> des votes</em></span>':""}<b>${pc[i]} %</b><i></i>`;
     cv.appendChild(r);requestAnimationFrame(()=>requestAnimationFrame(()=>{r.querySelector("i").style.width=pc[i]+"%"}))});
   if(autoplay&&SET.autoTop){const c=cardsEl()[top];if(c)play(c.querySelector(".cover"),list[top],CLIP,null)}}
-function next(){const i=YEARS.indexOf(S.year);if(i<YEARS.length-1){S.year=YEARS[i+1];save();endReveal();renderGame()}else show("recap")}
+function next(){if(S.mode==="day"){show("home");return}const i=YEARS.indexOf(S.year);if(i<YEARS.length-1){S.year=YEARS[i+1];save();endReveal();renderGame()}else show("recap")}
 function prev(){const i=YEARS.indexOf(S.year);if(i>0){S.year=YEARS[i-1];save();endReveal();renderGame()}}
+/* ---- profil du joueur ----
+   mainstream : choisit-il les titres les plus écoutés de l'année (rang Deezer dans la liste) ?
+   accord : son choix finit-il N°1 des votes ?  genre : part de son genre préféré. */
+function profile(){const ys=YEARS.filter(y=>S.picks[y]);const it=ys.map(y=>(DATA[y]||[]).find(s=>pickKey(s)===S.picks[y])).filter(Boolean);const n=it.length;if(n<5)return {n};
+  const main=Math.round(100-it.reduce((a,s)=>a+(s.p??4.5),0)/n/9*100);
+  const ag=(S.ag&&S.ag[pk()])||{},ay=ys.filter(y=>y in ag),agree=ay.length>=3?Math.round(ay.filter(y=>ag[y]).length/ay.length*100):null;
+  const gc={};it.forEach(s=>gc[s.g]=(gc[s.g]||0)+1);const [tg,tc]=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0],gp=Math.round(tc/n*100),ng=Object.keys(gc).length;
+  let name,desc;
+  if(gp>=45&&n>=8){name=`Fan de ${G[tg]}`;desc=`${gp} % de tes choix sont dans le même genre. Tu sais ce que tu aimes, et tu ne lâches rien.`}
+  else if(main>=72&&(agree===null||agree>=40)){name="Mainstream";desc="Tu as l'oreille du grand public : à chaque fois, tu gardes l'un des plus gros tubes de l'année."}
+  else if(main<=40){name="Underground";desc="Tu fouilles dans les bacs : tu laisses souvent les plus gros tubes de côté pour des titres moins évidents."}
+  else if(agree!==null&&agree<=20){name="À contre-courant";desc="Le public vote une chose, toi une autre. Presque à chaque fois. Tu assumes."}
+  else if(agree!==null&&agree>=60){name="Dans la tendance";desc="Ton choix finit souvent N°1 des votes : tu as le même goût que tout le monde, en un peu plus rapide."}
+  else if(ng>=6&&gp<=30){name="Éclectique";desc="Rock, rap, variété, disco… tu ne t'enfermes dans aucun genre."}
+  else{name="Mélomane";desc="Ni tout mainstream ni tout underground : tu choisis au feeling, année après année."}
+  return {n,name,desc,main,agree,tg,gp}}
+const pctBar=(l,v)=>`<div class="gb"><span>${esc(l)}</span><span class="t"><i style="width:${v??0}%"></i></span><span class="n">${v==null?"–":v+"%"}</span></div>`;
+function renderProfile(){const P=profile(),el=$("rProf");
+  if(!P.name){el.innerHTML=`<small>Mon profil</small><p style="margin-top:6px">Garde au moins 5 titres pour découvrir ton profil de joueur.</p>`;$("shareImg").disabled=true;return}
+  $("shareImg").disabled=false;
+  el.innerHTML=`<small>Mon profil</small><h3>${esc(P.name)}</h3><p>${esc(P.desc)}</p>${pctBar("Mainstream",P.main)}${pctBar("Comme le public",P.agree)}${pctBar(G[P.tg],P.gp)}`}
+function fitText(x,t,w){if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+"…").width>w)t=t.slice(0,-1);return t.trimEnd()+"…"}
+async function recapImage(){const P=profile(),W=1080,H=1920,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  try{await Promise.all([document.fonts.load("80px Anton"),document.fonts.load('700 30px "DM Sans"'),document.fonts.load('400 30px "DM Sans"')])}catch(e){}
+  const A=n=>`${n}px Anton, Impact, sans-serif`,D=(n,w=400)=>`${w} ${n}px "DM Sans", system-ui, sans-serif`,RED="#e8322a",INK="#f2f1ee",MUTE="#a3a19c";
+  x.fillStyle="#0e0e10";x.fillRect(0,0,W,H);
+  x.fillStyle=RED;x.beginPath();x.arc(W-40,-40,330,0,7);x.fill();x.fillStyle="#0e0e10";x.beginPath();x.arc(W-40,-40,70,0,7);x.fill();
+  x.fillStyle=INK;x.font=A(64);x.fillText("GOATED SONG",80,150);
+  x.fillStyle=MUTE;x.font=D(30,600);x.fillText(`${MODES[S.mode].name} · ${S.filter==="all"?"tous les genres":urbName()} · ${P.n} année${P.n>1?"s":""}`,80,205);
+  x.fillStyle=MUTE;x.font=D(30,700);x.fillText("MON PROFIL",80,320);
+  let fs=130;x.font=A(fs);while(x.measureText(P.name).width>W-160&&fs>60){fs-=6;x.font=A(fs)}x.fillStyle=RED;x.fillText(P.name,80,320+fs);
+  x.fillStyle=INK;x.font=D(34);let yy=320+fs+70;const words=P.desc.split(" ");let line="";
+  for(const w of words){const t=line?line+" "+w:w;if(x.measureText(t).width>W-160){x.fillText(line,80,yy);yy+=48;line=w}else line=t}x.fillText(line,80,yy);yy+=80;
+  for(const [l,v] of [["Mainstream",P.main],["Comme le public",P.agree],[G[P.tg],P.gp]]){x.fillStyle=INK;x.font=D(30,700);x.fillText(l,80,yy);x.textAlign="right";x.fillText(v==null?"–":v+" %",W-80,yy);x.textAlign="left";
+    x.fillStyle="#2c2c31";x.fillRect(80,yy+16,W-160,14);x.fillStyle=RED;x.fillRect(80,yy+16,(W-160)*(v||0)/100,14);yy+=78}
+  yy+=30;x.fillStyle=INK;x.font=A(52);x.fillText("MA BANDE-SON",80,yy);yy+=30;
+  const ys=YEARS.filter(y=>S.picks[y]),cols=ys.length>16?2:1,rows=Math.ceil(ys.length/cols),rh=Math.min(64,(1800-yy)/rows),cw=(W-160-(cols-1)*40)/cols;
+  ys.forEach((y,i)=>{const col=Math.floor(i/rows),r=i%rows,px=80+col*(cw+40),py=yy+rh*(r+1)-rh*.25;const[t,a]=S.picks[y].split("|");
+    x.fillStyle=RED;x.font=A(Math.round(rh*.55));x.fillText(String(y),px,py);const yw=x.measureText("0000").width+16;
+    x.fillStyle=INK;x.font=D(Math.round(rh*.42),700);const tt=fitText(x,t,cw-yw);x.fillText(tt,px+yw,py);
+    const tw=x.measureText(tt+" ").width;x.fillStyle=MUTE;x.font=D(Math.round(rh*.36));if(tw<cw-yw-60)x.fillText(fitText(x,a,cw-yw-tw),px+yw+tw,py)});
+  x.fillStyle=MUTE;x.font=D(28,600);x.textAlign="center";x.fillText("Et toi, tu gardes quoi ? "+location.host+location.pathname.replace(/\/$/,""),W/2,1880);
+  return new Promise(r=>c.toBlob(r,"image/png"))}
 function renderRecap(){
-  const n=Object.keys(S.picks).length;
+  const n=Object.keys(S.picks).length;renderProfile();
   $("rSum").textContent=n?`${n} année${n>1?"s":""} sur ${YEARS.length} · ${MODES[S.mode].name} · ${S.filter==="all"?"tous les genres":urbName()}`:"";
   if(!n){$("rList").innerHTML=`<p class="empty">Tu n'as encore gardé aucun titre. Lance une partie pour commencer ta bande-son.</p>`;$("rGenres").innerHTML="";return}
   const count={};let html="";
@@ -508,6 +676,32 @@ $("yearsBtn").onclick=()=>{const dec={};for(const y of YEARS)(dec[Math.floor(y/1
   $("ydlg").showModal();$("ygrid").querySelector(".cur")?.scrollIntoView({block:"center"})};
 $("ydlgClose").onclick=()=>$("ydlg").close();$("ydlg").addEventListener("click",e=>{if(e.target===$("ydlg"))$("ydlg").close()});
 $("fast").onclick=()=>{S.fast=!S.fast;save();$("fast").setAttribute("aria-pressed",S.fast);if(S.fast)endReveal();else{stop();renderGame()}};
+$("shareImg").onclick=async()=>{const b=$("shareImg");b.disabled=true;$("copyMsg").textContent="Création de l'image…";
+  try{const blob=await recapImage(),f=new File([blob],"goatedsong-recap.png",{type:"image/png"}),P=profile(),url=location.origin+location.pathname;
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Mon récap GoatedSong",text:`Mon profil GoatedSong : ${P.name}. Et toi ? ${url}`});$("copyMsg").textContent=""}
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="goatedsong-recap.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$("copyMsg").textContent="Image téléchargée : partage-la en story !"}}
+  catch(e){$("copyMsg").textContent=e&&e.name==="AbortError"?"":"Impossible de créer l'image."}
+  b.disabled=false};
+$("daily").onclick=enterDay;
+/* ---- signalements et suggestions ---- */
+const REASONS=[["cut","Extrait mal coupé"],["nosound","Pas de son"],["year","Mauvaise année"],["version","Mauvais morceau / version"],["other","Autre"]];
+let fTab="report",fReason="cut";
+function renderFb(){for(const b of $("fTabs").children)b.setAttribute("aria-pressed",b.dataset.t===fTab);$("fReport").hidden=fTab!=="report";$("fBanger").hidden=fTab!=="banger";
+  $("fReason").innerHTML=REASONS.map(([k,l])=>`<button data-r="${k}" aria-pressed="${k===fReason}">${esc(l)}</button>`).join("");
+  for(const b of $("fReason").children)b.onclick=()=>{fReason=b.dataset.r;renderFb()}}
+$("fbBtn").onclick=()=>{endReveal();const pick=S.picks[S.year];
+  $("fSong").innerHTML=listNow.map((s,i)=>`<option value="${i}"${pickKey(s)===pick?" selected":""}>${esc(s.t)} – ${esc(s.a)}</option>`).join("");
+  const all=[...new Set(pool().map(s=>s.y))].sort();$("bYear").innerHTML=all.map(y=>`<option${y===(S.mode==="day"?2000:S.year)?" selected":""}>${y}</option>`).join("");
+  $("fMsg").value=$("bTitle").value=$("bArtist").value=$("bMsg").value="";$("fMsgOut").textContent="";renderFb();$("fdlg").showModal()};
+for(const b of $("fTabs").children)b.onclick=()=>{fTab=b.dataset.t;$("fMsgOut").textContent="";renderFb()};
+$("fdlgClose").onclick=()=>$("fdlg").close();$("fdlg").addEventListener("click",e=>{if(e.target===$("fdlg"))$("fdlg").close()});
+$("fSend").onclick=async()=>{let body;
+  if(fTab==="report"){const s=listNow[+$("fSong").value];if(!s)return;body={p_kind:"report",p_mode:pk(),p_year:s.y||S.year,p_song:pickKey(s)+(s.id?"|"+s.id:""),p_reason:fReason,p_msg:$("fMsg").value.trim()}}
+  else{const t=$("bTitle").value.trim(),a=$("bArtist").value.trim();if(!t||!a){$("fMsgOut").textContent="Indique le titre et l'artiste.";return}
+    body={p_kind:"banger",p_mode:pk(),p_year:+$("bYear").value,p_song:t+"|"+a,p_reason:"",p_msg:$("bMsg").value.trim()}}
+  $("fSend").disabled=true;$("fMsgOut").textContent="Envoi…";const r=await sb("send_feedback",{...body,p_voter:voter()});$("fSend").disabled=false;
+  if(r===null){$("fMsgOut").textContent="Envoi impossible pour le moment, réessaie plus tard.";return}
+  $("fMsgOut").textContent=fTab==="report"?"Merci, c'est noté !":"Merci ! On regarde ça.";setTimeout(()=>{if($("fdlg").open)$("fdlg").close()},1200)};
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(listText());$("copyMsg").textContent="Liste copiée."}catch(e){$("copyMsg").textContent="Copie refusée par le navigateur."}};
 $("reset").onclick=()=>{const b=$("reset");if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Confirmer ?";return}
   delete b.dataset.sure;b.textContent="Tout effacer";S.pm[pk()]=S.picks={};S.year=YEARS[0];save();renderRecap()};
@@ -517,7 +711,7 @@ document.addEventListener("keydown",e=>{
   if(capture){e.preventDefault();e.stopPropagation();const act=capture;capture=null;
     if(e.key!=="Escape"&&!/^[0-9]$/.test(e.key)){const other=Object.keys(SET.keys).find(a=>a!==act&&SET.keys[a]===e.key);if(other)SET.keys[other]=SET.keys[act];SET.keys[act]=e.key;saveSet()}
     renderKeys();return}
-  if($("dlg").open||$("ydlg").open||!$("v-game").classList.contains("on")||e.target.closest("select,input"))return;
+  if($("dlg").open||$("ydlg").open||$("fdlg").open||!$("v-game").classList.contains("on")||e.target.closest("select,input"))return;
   const K=SET.keys;
   if(e.key===K.pause&&!(e.key===" "&&e.target.closest("button"))){e.preventDefault();if(rv.on){finish();return}
     if(cur&&!cur.yt){if(audio.paused){audio.play().catch(()=>{});setIcon(cur.el,true)}else{audio.pause();setIcon(cur.el,false)}}else if(cur)stop();return}
