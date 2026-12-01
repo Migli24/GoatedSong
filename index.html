@@ -10,6 +10,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f3f1,#0e0e10);--panel:light-dark(#ffffff,#18181b);--ink:light-dark(#111113,#f2f1ee);--mute:light-dark(#5d5b57,#a3a19c);--line:light-dark(#dddad5,#2c2c31);--red:#e8322a;--red-ink:light-dark(#c4221b,#ff5a4f);--top:60px}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
 button,select{font:inherit;color:inherit}
@@ -27,7 +28,7 @@ nav{display:flex;gap:6px}
 main{flex:1;min-height:0;position:relative}
 .view{display:none;height:100%}.view.on{display:flex}
 /* accueil */
-#v-home{align-items:center;justify-content:center;padding:clamp(12px,3vh,40px) max(4vw,16px)}
+#v-home{overflow-y:auto;align-items:safe center;justify-content:center;padding:clamp(12px,3vh,40px) max(4vw,16px)}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;width:100%;max-width:1240px;max-height:100%}
 h1{font:clamp(44px,min(9vw,12vh),108px)/.95 Anton,Impact,sans-serif;margin:0 0 clamp(8px,2vh,16px);text-wrap:balance}
 h1 em{font-style:normal;color:var(--red-ink)}
