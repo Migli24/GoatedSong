@@ -271,15 +271,17 @@ const MODES={
 let DATA={},YEARS=[];
 const parse=raw=>{const d={};for(const y in raw)d[y]=raw[y].split(";").map(x=>{const[t,a,g,id]=x.split("|");return id?{t,a,g,id:+id}:{t,a,g}});return d}; /* 4e champ optionnel : id Deezer du titre */
 function buildData(){const m=S.mode,src=k=>S.filter==="all"?MODES[k].raw():MODES[k].urb();
+  /* Les listes sont triées par popularité (rang Deezer) : Global prend la tête de chaque liste */
   if(m!=="mix")DATA=parse(src(m)||{});
-  else{ /* Global : 7 titres anglophones, 2 francophones, 1 latino par an — les plus populaires de chaque liste (rang Deezer, data/rank.js) */
-    const R=window.RANK||{},rk=s=>R[s.t+"|"+s.a]||0;
+  else{ /* Global : 7 titres anglophones, 2 francophones, 1 latino par an — les plus populaires */
     const pools=[["en",7],["fr",2],["lat",1]].map(([k,n])=>[src(k)?parse(src(k)):null,n]).filter(([p])=>p);DATA={};
     const ys=[...new Set(pools.flatMap(([p])=>Object.keys(p)))].filter(y=>pools.filter(([p])=>p[y]).length>=Math.min(2,pools.length));
     for(const y of ys){const row=[],rest=[];
-      for(const [p,n] of pools){const l=(p[y]||[]).slice().sort((a,b)=>rk(b)-rk(a)||hash(a.t+y)-hash(b.t+y));row.push(...l.slice(0,n));rest.push(...l.slice(n))}
-      rest.sort((a,b)=>rk(b)-rk(a));while(row.length<10&&rest.length)row.push(rest.shift()); /* année où une culture manque : on complète avec les plus populaires */
-      DATA[y]=row.slice(0,10).sort((a,b)=>hash(a.a+y)-hash(b.a+y))}}
+      for(const [p,n] of pools){const l=p[y]||[];row.push(...l.slice(0,n));rest.push(...l.slice(n))}
+      while(row.length<10&&rest.length)row.push(rest.shift());
+      DATA[y]=row.slice(0,10)}}
+  /* ordre d'affichage mélangé (stable) pour que la position ne trahisse pas la popularité */
+  for(const y in DATA)DATA[y]=DATA[y].slice().sort((a,b)=>hash(a.a+a.t+y)-hash(b.a+b.t+y));
   YEARS=Object.keys(DATA).map(Number).sort((a,b)=>a-b);
   if(!YEARS.includes(S.year))S.year=YEARS[0]}
 const urbName=()=>({lat:"Rap / Reggaeton",mix:"Rap / R&B / Reggaeton"}[S.mode]||"Rap / R&B");
