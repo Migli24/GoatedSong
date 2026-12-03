@@ -162,6 +162,9 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:36px;padding:4px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.svc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.svc button{min-height:52px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
+.svc button:hover{border-color:var(--ink)}.svc i{width:12px;height:12px;border-radius:50%;flex:none}
 #fMsgOut{font-size:14px;font-weight:600}
 @media(max-width:760px){
   .hero{grid-template-columns:minmax(0,1fr)}.fan{display:none}
@@ -241,6 +244,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
       <div id="rGenres"></div>
       <div class="row" style="margin-top:12px">
         <button class="btn main sm" id="shareImg">Partager mon récap</button>
+        <button class="btn sm" id="plBtn">Ajouter à ma playlist</button>
         <button class="btn sm" id="copy">Copier ma liste</button>
         <button class="btn sm" id="reset">Tout effacer</button>
       </div>
@@ -253,6 +257,15 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <dialog id="ydlg"><div class="dlg">
   <header><h3>Choisir une année</h3><button class="btn sm" id="ydlgClose">Fermer</button></header>
   <div class="body" id="ygrid"></div>
+</div></dialog>
+<dialog id="pdlg"><div class="dlg">
+  <header><h3>Ma bande-son en playlist</h3><button class="btn sm" id="pdlgClose">Fermer</button></header>
+  <div class="body">
+    <p class="note" style="font-size:14px">Choisis ton appli : ta liste est copiée et la page de TuneMyMusic s'ouvre. Colle la liste (Ctrl/Cmd + V), connecte ton compte, et la playlist est créée (gratuit jusqu'à 500 titres).</p>
+    <div class="svc" id="pSvc"></div>
+    <p class="note" id="pOut" aria-live="polite"></p>
+    <button class="btn sm" id="pTxt" style="margin-top:6px">Télécharger la liste (.txt)</button>
+  </div>
 </div></dialog>
 <dialog id="fdlg"><div class="dlg">
   <header><h3>Un souci ? Une idée ?</h3><button class="btn sm" id="fdlgClose">Fermer</button></header>
@@ -647,7 +660,7 @@ async function recapImage(){const P=profile(),W=1080,H=1920,c=document.createEle
   x.fillStyle=MUTE;x.font=D(28,600);x.textAlign="center";x.fillText("Et toi, tu gardes quoi ? "+location.host+location.pathname.replace(/\/$/,""),W/2,1880);
   return new Promise(r=>c.toBlob(r,"image/png"))}
 function renderRecap(){
-  const n=Object.keys(S.picks).length;renderProfile();
+  const n=Object.keys(S.picks).length;renderProfile();$("plBtn").disabled=!n;
   $("rSum").textContent=n?`${n} année${n>1?"s":""} sur ${YEARS.length} · ${MODES[S.mode].name} · ${S.filter==="all"?"tous les genres":urbName()}`:"";
   if(!n){$("rList").innerHTML=`<p class="empty">Tu n'as encore gardé aucun titre. Lance une partie pour commencer ta bande-son.</p>`;$("rGenres").innerHTML="";return}
   const count={};let html="";
@@ -684,6 +697,19 @@ $("shareImg").onclick=async()=>{const b=$("shareImg");b.disabled=true;$("copyMsg
   catch(e){$("copyMsg").textContent=e&&e.name==="AbortError"?"":"Impossible de créer l'image."}
   b.disabled=false};
 $("daily").onclick=enterDay;
+/* ---- export en playlist : Spotify et Deezer ne laissent plus un petit site créer des playlists lui-même,
+   on passe par l'import « texte libre » de TuneMyMusic (une ligne « Artiste - Titre » par son) ---- */
+const SVC=[["spotify","Spotify","#1db954"],["deezer","Deezer","#a238ff"],["apple-music","Apple Music","#fa2d48"],["youtube-music","YouTube Music","#ff0000"],["amazon-music","Amazon Music","#25d1da"],["tidal","Tidal","#888"]];
+const plText=()=>YEARS.filter(y=>S.picks[y]).map(y=>{const[t,a]=S.picks[y].split("|");return `${a} - ${t}`}).join("\n");
+$("plBtn").onclick=()=>{$("pOut").textContent="";
+  $("pSvc").innerHTML=SVC.map(([k,n,c])=>`<button data-k="${k}"><i style="background:${c}"></i>${n}</button>`).join("");
+  for(const b of $("pSvc").children)b.onclick=async()=>{const w=window.open("https://www.tunemymusic.com/transfer/freetext-to-"+b.dataset.k,"_blank","noopener");
+    try{await navigator.clipboard.writeText(plText());$("pOut").textContent="Liste copiée : colle-la dans la page qui vient de s'ouvrir."}
+    catch(e){$("pOut").textContent="Copie refusée par le navigateur : télécharge la liste ci-dessous et importe le fichier."}
+    if(!w)$("pOut").textContent+=" (Si la page ne s'est pas ouverte, autorise les fenêtres pour ce site.)"};
+  $("pdlg").showModal()};
+$("pTxt").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([plText()],{type:"text/plain"}));a.download="goatedsong-playlist.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$("pdlgClose").onclick=()=>$("pdlg").close();$("pdlg").addEventListener("click",e=>{if(e.target===$("pdlg"))$("pdlg").close()});
 /* ---- signalements et suggestions ---- */
 const REASONS=[["cut","Extrait mal coupé"],["nosound","Pas de son"],["year","Mauvaise année"],["version","Mauvais morceau / version"],["other","Autre"]];
 let fTab="report",fReason="cut";
@@ -712,7 +738,7 @@ document.addEventListener("keydown",e=>{
   if(capture){e.preventDefault();e.stopPropagation();const act=capture;capture=null;
     if(e.key!=="Escape"&&!/^[0-9]$/.test(e.key)){const other=Object.keys(SET.keys).find(a=>a!==act&&SET.keys[a]===e.key);if(other)SET.keys[other]=SET.keys[act];SET.keys[act]=e.key;saveSet()}
     renderKeys();return}
-  if($("dlg").open||$("ydlg").open||$("fdlg").open||!$("v-game").classList.contains("on")||e.target.closest("select,input"))return;
+  if($("dlg").open||$("ydlg").open||$("fdlg").open||$("pdlg").open||!$("v-game").classList.contains("on")||e.target.closest("select,input"))return;
   const K=SET.keys;
   if(e.key===K.pause&&!(e.key===" "&&e.target.closest("button"))){e.preventDefault();if(rv.on){finish();return}
     if(cur&&!cur.yt){if(audio.paused){audio.play().catch(()=>{});setIcon(cur.el,true)}else{audio.pause();setIcon(cur.el,false)}}else if(cur)stop();return}
