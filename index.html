@@ -76,6 +76,9 @@ select{min-height:40px;font-size:16px;padding:6px 12px;border-radius:12px;border
 .pbar i{display:block;height:100%;width:0;background:var(--red)}
 .src{position:absolute;left:6px;top:6px;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:4px;z-index:2}
 .cover.nosound .play{opacity:.3}
+.add{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;font:700 18px/1 "DM Sans",sans-serif;display:grid;place-items:center;z-index:6;padding:0}
+.add[aria-pressed=true]{background:var(--red);font-size:15px}
+.add:hover{transform:scale(1.08)}
 .meta{flex:none;display:flex;align-items:end;justify-content:space-between;gap:6px}
 .meta div{min-width:0}
 .card h3,.card p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -261,10 +264,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <dialog id="pdlg"><div class="dlg">
   <header><h3>Ma bande-son en playlist</h3><button class="btn sm" id="pdlgClose">Fermer</button></header>
   <div class="body">
-    <p class="note" style="font-size:14px">Choisis ton appli : ta liste est copiée et la page de TuneMyMusic s'ouvre. Colle la liste (Ctrl/Cmd + V), connecte ton compte, et la playlist est créée (gratuit jusqu'à 500 titres).</p>
+    <p class="note" style="font-size:14px">Les sons mis de côté avec le bouton + des cartes peuvent s'ajouter à ta bande-son. Choisis ton appli : ta liste est copiée et la page de TuneMyMusic s'ouvre. Colle la liste (Ctrl/Cmd + V), connecte ton compte, et la playlist est créée (gratuit jusqu'à 500 titres).</p>
+    <div class="fld"><span>Quels sons ?</span><div class="chips" id="pWhich"></div></div>
     <div class="svc" id="pSvc"></div>
     <p class="note" id="pOut" aria-live="polite"></p>
-    <button class="btn sm" id="pTxt" style="margin-top:6px">Télécharger la liste (.txt)</button>
+    <div class="row" style="margin-top:6px"><button class="btn sm" id="pTxt">Télécharger la liste (.txt)</button><button class="btn sm" id="pClear">Vider les sons ajoutés</button></div>
   </div>
 </div></dialog>
 <dialog id="fdlg"><div class="dlg">
@@ -448,6 +452,9 @@ function sleeve(s){const h=hash(s.t+s.a),hue=HUES[h%HUES.length],h2=(hue+150)%36
   return `<div class="sleeve" style="--h:${hue}"><span class="art" style="background:radial-gradient(circle at ${20+(h>>9)%60}% 30%,hsl(${h2} 80% 58%) 0 24%,transparent 24.5%)"></span><span class="let">${esc(first)}</span></div>`}
 const songsFor=y=>(DATA[y]||[]).map((s,i)=>({...s,i}));
 const pickKey=s=>s.t+"|"+s.a;
+/* sons mis de côté avec « + » (tous modes confondus), pour la playlist */
+const inPl=s=>(S.pl||[]).includes(pickKey(s));
+function togglePl(s){S.pl=S.pl||[];const k=pickKey(s),i=S.pl.indexOf(k);if(i>=0)S.pl.splice(i,1);else S.pl.push(k);save();return i<0}
 
 /* ---- catalogue Deezer (pochette + extrait de 30 s), JSONP, cache local ---- */
 /* Titres dont la recherche automatique tombe à côté : id Deezer imposé */
@@ -561,14 +568,15 @@ function renderGame(){
   const kept=S.picks[y];
   $("grid").innerHTML=list.map((s,k)=>{const on=kept===pickKey(s),yt=CHORUS[pickKey(s)],a=artOf(s);
     return `<article class="card${on?" kept":""}${S.fast?"":" wait"}"><div class="cw"><div class="cover" data-k="${k}" role="button" tabindex="0" aria-label="Écouter ${esc(s.t)}">${sleeve(s)}
-      <img alt="" ${a?`src="${esc(a)}" class="ok"`:""}>${yt?'<span class="src">Refrain</span>':""}<span class="play">${ICON_PLAY}</span><span class="pbar"><i></i></span></div></div>
+      <img alt="" ${a?`src="${esc(a)}" class="ok"`:""}>${yt?'<span class="src">Refrain</span>':""}<span class="play">${ICON_PLAY}</span><span class="pbar"><i></i></span><button class="add" data-k="${k}" aria-pressed="${inPl(s)}" title="Ajouter à ma playlist" aria-label="Ajouter ${esc(s.t)} à ma playlist">${inPl(s)?"✓":"+"}</button></div></div>
       <div class="meta"><div><h3 title="${esc(s.t)}">${esc(s.t)}</h3><p title="${esc(s.a)}">${esc(s.a)}${s.y?` · ${s.y}`:""}</p><span class="g">${esc(G[s.g])}</span></div>
       <button class="keep" data-k="${k}" aria-pressed="${on}" title="Garder (touche ${(k+1)%10})">${on?"Ton choix ✓":"Garder"}</button></div></article>`}).join("")
     ||`<p class="empty">Aucun titre de ce filtre pour ${y}.</p>`;
   for(const b of $("grid").querySelectorAll(".keep"))b.onclick=()=>keep(list[+b.dataset.k]);
+  for(const b of $("grid").querySelectorAll(".add"))b.onclick=e=>{e.stopPropagation();const on=togglePl(list[+b.dataset.k]);b.setAttribute("aria-pressed",on);b.textContent=on?"✓":"+"};
   for(const c of $("grid").querySelectorAll(".cover")){const k=+c.dataset.k,s=list[k];
     c.onclick=()=>{if(rv.on){finish();return}toggle(c,s)};
-    c.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();c.click()}};
+    c.onkeydown=e=>{if(e.key==="Enter"&&e.target===c){e.preventDefault();c.click()}};
     if(!CHORUS[pickKey(s)]&&!CACHE[pickKey(s)])lookup(s).then(v=>{if(!c.isConnected||!v)return;
       if(v.art){const im=c.querySelector("img");im.onload=()=>im.classList.add("ok");im.src=v.art}if(!v.id)c.classList.add("nosound")});
     else if(CACHE[pickKey(s)]&&!CACHE[pickKey(s)].id&&!CHORUS[pickKey(s)])c.classList.add("nosound")}
@@ -660,7 +668,7 @@ async function recapImage(){const P=profile(),W=1080,H=1920,c=document.createEle
   x.fillStyle=MUTE;x.font=D(28,600);x.textAlign="center";x.fillText("Et toi, tu gardes quoi ? "+location.host+location.pathname.replace(/\/$/,""),W/2,1880);
   return new Promise(r=>c.toBlob(r,"image/png"))}
 function renderRecap(){
-  const n=Object.keys(S.picks).length;renderProfile();$("plBtn").disabled=!n;
+  const n=Object.keys(S.picks).length;renderProfile();$("plBtn").disabled=!n&&!(S.pl||[]).length;
   $("rSum").textContent=n?`${n} année${n>1?"s":""} sur ${YEARS.length} · ${MODES[S.mode].name} · ${S.filter==="all"?"tous les genres":urbName()}`:"";
   if(!n){$("rList").innerHTML=`<p class="empty">Tu n'as encore gardé aucun titre. Lance une partie pour commencer ta bande-son.</p>`;$("rGenres").innerHTML="";return}
   const count={};let html="";
@@ -700,8 +708,15 @@ $("daily").onclick=enterDay;
 /* ---- export en playlist : Spotify et Deezer ne laissent plus un petit site créer des playlists lui-même,
    on passe par l'import « texte libre » de TuneMyMusic (une ligne « Artiste - Titre » par son) ---- */
 const SVC=[["spotify","Spotify","#1db954"],["deezer","Deezer","#a238ff"],["apple-music","Apple Music","#fa2d48"],["youtube-music","YouTube Music","#ff0000"],["amazon-music","Amazon Music","#25d1da"],["tidal","Tidal","#888"]];
-const plText=()=>YEARS.filter(y=>S.picks[y]).map(y=>{const[t,a]=S.picks[y].split("|");return `${a} - ${t}`}).join("\n");
-$("plBtn").onclick=()=>{$("pOut").textContent="";
+let pWhich="both";
+const plKeys=()=>{const p=YEARS.filter(y=>S.picks[y]).map(y=>S.picks[y]),x=S.pl||[];return [...new Set(pWhich==="picks"?p:pWhich==="added"?x:[...p,...x])]};
+const plText=()=>plKeys().map(k=>{const[t,a]=k.split("|");return `${a} - ${t}`}).join("\n");
+function renderPWhich(){const np=YEARS.filter(y=>S.picks[y]).length,na=(S.pl||[]).length;
+  if(pWhich==="both"&&!(np&&na))pWhich=np?"picks":"added";
+  $("pWhich").innerHTML=[["picks",`Ma bande-son (${np})`,np],["added",`Sons ajoutés avec + (${na})`,na],["both","Les deux",np&&na]].map(([k,l,ok])=>`<button data-w="${k}" aria-pressed="${pWhich===k}"${ok?"":" disabled"}>${esc(l)}</button>`).join("");
+  for(const b of $("pWhich").children)b.onclick=()=>{pWhich=b.dataset.w;renderPWhich()};$("pClear").hidden=!na}
+$("pClear").onclick=()=>{S.pl=[];save();renderPWhich();$("plBtn").disabled=!Object.keys(S.picks).length;$("pOut").textContent="Sons ajoutés effacés."};
+$("plBtn").onclick=()=>{$("pOut").textContent="";pWhich="both";renderPWhich();
   $("pSvc").innerHTML=SVC.map(([k,n,c])=>`<button data-k="${k}"><i style="background:${c}"></i>${n}</button>`).join("");
   for(const b of $("pSvc").children)b.onclick=async()=>{const w=window.open("https://www.tunemymusic.com/transfer/freetext-to-"+b.dataset.k,"_blank","noopener");
     try{await navigator.clipboard.writeText(plText());$("pOut").textContent="Liste copiée : colle-la dans la page qui vient de s'ouvrir."}
